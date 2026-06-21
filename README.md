@@ -1,6 +1,14 @@
 # wood-lab
 Wood Lab: experiments in time, space, information and discovery.
 
+## Deployment
+
+This site is configured for GitHub Pages at:
+
+https://changchen.github.io/wood-lab/
+
+Pushes to `main` run the GitHub Actions deployment workflow.
+
 ## Project Structure
 
 ```text
