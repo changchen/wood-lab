@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配色表 · Wood Lab</title>
+<style>
+	* { box-sizing: border-box }
+	body { margin: 0; background: white; color: #292b2e; font: 14px/1.5 system-ui, sans-serif }
+	main { max-width: 1120px; margin: auto; padding: 18px 24px 12px }
+	header, footer, nav, .sets, .targets, .sample, .name, .colors { display: flex; align-items: center }
+	header, footer, .sample { justify-content: space-between; gap: 8px }
+	header, footer { flex-wrap: wrap }
+	h1 { font-size: 18px; margin: 0; letter-spacing: -.03em }
+	#status { color: #606166; font-size: 12px }
+	#choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 }
+	#choices label {
+		background: var(--page); color: var(--ink); cursor: pointer;
+		padding: 8px 10px 10px; border-radius: 10px; border: 1px solid var(--line);
+	}
+	#choices label:has(:checked) { outline: 2px solid #28292c; outline-offset: 1px }
+	#choices label:has(:focus-visible) { outline: 3px solid #56799e; outline-offset: 1px }
+	.reference-card { position: relative; display: grid }
+	.reference-note { display: block; color: var(--muted); font-size: 12px; margin-top: 8px; padding-right: 46px }
+	.reference-card a { position: absolute; right: 11px; bottom: 11px; font-size: 12px; color: var(--accent); text-underline-offset: 3px }
+	.name { gap: 7px; margin-bottom: 7px; font-size: 13px; font-weight: 600 }
+	.name small { margin-left: auto; font-weight: 400; color: var(--muted) }
+	input { margin: 0; accent-color: var(--accent); color-scheme: var(--scheme) }
+	.sample { background: var(--surface); border-radius: 5px; padding: 6px 8px; font-size: 13px }
+	.sample b { background: var(--run, var(--accent)); color: var(--run-text, var(--on-accent)); border-radius: 4px; padding: 3px 10px; font-size: 12px; font-weight: 500 }
+	.rule { display: flex; align-items: center; padding: 3px 7px; background: var(--rule); border-radius: 5px; flex: 1 }
+	.rule i { flex: 1; background: var(--motion); color: var(--motion-text); font: 600 13px/18px system-ui; text-align: center;
+		clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%, 6px 50%) }
+	.rule i:nth-child(2) { background: var(--paint); color: #26322d; font-size: 10px }
+	.rule i + i { margin-left: -3px }
+	.colors { gap: 14px; font: 12px ui-monospace, monospace; color: #555 }
+	.colors span { display: flex; align-items: center; gap: 5px }
+	.colors i { width: 15px; height: 15px; border-radius: 4px; border: 1px solid #0002 }
+	button { cursor: pointer; font: inherit; border: none; border-radius: 6px; padding: 6px 14px; background: white; color: inherit }
+	button:hover, button[aria-pressed=true] { background: #ededee }
+	button[aria-pressed=true] { font-weight: 600 }
+	.targets { flex-wrap: wrap; gap: 6px }
+	.targets button { display: flex; align-items: center; gap: 7px; border: 1px solid #dfe1e3 }
+	.targets button[aria-pressed=true] { border-color: #292b2e; box-shadow: inset 0 0 0 1px #292b2e; background: white }
+	.targets i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #0002 }
+	#follow { font-size: 13px; color: #444; padding-inline: 8px }
+	#save { background: #292b2e; color: white }
+	#save:disabled { background: #eee; color: #666; cursor: default }
+	nav, .sets { gap: 4px }
+	footer .actions { display: flex; align-items: center; gap: 12px }
+	iframe { width: 100%; display: block; border: none; border-top: 1px solid #ddd; height: max(460px, calc(100dvh - var(--panel, 220px))) }
+	@media (max-width: 980px) {
+		.colors { display: none }
+	}
+	@media (max-width: 960px) {
+		.targets { order: 1; width: 100% }
+		.targets button { flex: auto; justify-content: center }
+	}
+	@media (max-width: 680px) {
+		main { padding: 12px }
+		h1 { font-size: 16px }
+		#choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 10px 0 }
+		#choices label { padding: 5px 7px 7px }
+		.name { margin-bottom: 4px }
+		.sample { padding: 3px 6px; font-size: 12px }
+		.sample b { padding: 2px 6px }
+		.reference-card a { bottom: 8px; right: 8px }
+		button { padding: 5px 7px; font-size: 13px }
+	}
+	@media (max-width: 460px) {
+		h1 { font-size: 14px }
+		.sets { gap: 0 }
+		.sets button { padding-inline: 5px }
+		.reference-note { font-size: 11px; padding-right: 40px }
+		.reference-card a { font-size: 11px }
+		footer .actions { flex: 1 0 100%; justify-content: space-between }
+	}
+</style>
+<main>
+	<header>
+		<h1>Wood Lab · 配色表</h1>
+		<div class="targets" role="group" aria-label="选择配色区域">
+			<button id="article"><i></i>文章 · <span></span></button>
+			<button id="app"><i></i>应用 · <span></span></button>
+			<label id="follow"><input type="checkbox"> 跟随文章</label>
+		</div>
+		<div class="sets" role="group" aria-label="配色分组">
+			<button id="references">设计参考</button>
+			<button id="contrast">对比色</button>
+			<button id="featured">精选</button>
+			<button id="original">原版</button>
+		</div>
+	</header>
+	<div id="choices" role="radiogroup" aria-label="主题配色"></div>
+	<footer>
+		<nav aria-label="预览页面">
+			<button data-path="" aria-pressed="true">首页</button>
+			<button data-path="experiments/langtons-ant/" aria-pressed="false">文章</button>
+			<button data-path="experiments/langtons-ant/#experiment" aria-pressed="false">实验</button>
+		</nav>
+		<div class="colors"></div>
+		<div class="actions"><span id="status" role="status"></span><button id="save">保存配色</button></div>
+	</footer>
+</main>
+<iframe title="Wood Lab 实时预览"></iframe>
+<script type="module">
+	const config = /*themes*/;
+	const frame = document.querySelector('iframe');
+	const choices = document.querySelector('#choices');
+	const save = document.querySelector('#save');
+	const status = document.querySelector('#status');
+	const base = new URL('../', location.origin + location.pathname.replace(/\/?$/, '/'));
+	const names = { ...config.names, ...config.appContrast };
+	const groups = {
+		references: Object.keys(config.references),
+		contrast: Object.keys(config.appContrast).filter(key => !Object.hasOwn(config.references, key)),
+		featured: config.featured,
+		original: Object.keys(config.names).filter(key => key === 'paper' || !config.featured.includes(key)),
+	};
+	const targets = { article: document.querySelector('#article'), app: document.querySelector('#app') };
+	const follow = document.querySelector('#follow input');
+	let saved = { article: config.defaultTheme, app: config.defaultAppTheme };
+	const [article, app, area] = location.hash.slice(1).split('/');
+	const selection = {
+		article: Object.hasOwn(config.names, article) ? article : saved.article,
+		app: app === 'inherit' || Object.hasOwn(names, app) ? app : saved.app,
+	};
+	let target = area === 'article' ? 'article' : 'app';
+	let independent = selection.app === 'inherit' ? selection.article : selection.app;
+	let saving = false;
+	const palette = area => selection[area] === 'inherit' ? selection.article : selection[area];
+	new ResizeObserver(([entry]) => {
+		frame.style.setProperty('--panel', entry.target.offsetHeight + 'px');
+	}).observe(document.querySelector('main'));
+
+	const groupButtons = document.querySelectorAll('.sets button');
+	const colors = document.querySelector('.colors');
+	const parts = { page: '背景', surface: '面板', ink: '正文', accent: '强调色' };
+	const rows = new Map();
+	const cards = new Map();
+	const notes = {
+		'duo-primer': '浅灰底 · 森绿',
+		'duo-solarized': '暖米底 · 青橙',
+		'duo-carbon': '炭灰底 · 亮蓝',
+		'duo-nord': '蓝灰底 · 冰青',
+	};
+
+	function preview() {
+		const doc = frame.contentDocument;
+		if (doc) {
+			doc.documentElement.dataset.theme = selection.article;
+			const lab = doc.querySelector('#lab-window');
+			if (lab && selection.app === 'inherit') delete lab.dataset.theme;
+			else if (lab) lab.dataset.theme = selection.app;
+		}
+		const selected = palette(target);
+		const dirty = selection.article !== saved.article || selection.app !== saved.app;
+		follow.checked = selection.app === 'inherit';
+		for (const [area, button] of Object.entries(targets)) {
+			const key = palette(area);
+			button.setAttribute('aria-pressed', String(area === target));
+			button.querySelector('span').textContent = names[key];
+			const style = rows.get(key).style;
+			const accent = style.getPropertyValue('--run') || style.getPropertyValue('--accent');
+			button.querySelector('i').style.background = 'linear-gradient(135deg,' + style.getPropertyValue('--page') + ' 50%,' + accent + ' 50%)';
+		}
+		choices.setAttribute('aria-label', target === 'app' ? '应用配色' : '文章配色');
+		status.textContent = saving ? '保存中…' : dirty ? '预览中 · 未保存' : '当前默认';
+		save.disabled = saving || !dirty;
+		for (const [key, row] of rows) {
+			row.querySelector('input').checked = key === selected;
+			row.querySelector('small').textContent = key === saved[target] ? '默认' : '';
+		}
+		history.replaceState(null, '', '#' + [selection.article, selection.app, target].join('/'));
+		const chips = Object.hasOwn(config.appContrast, selected)
+			? { page: '背景', run: '运行', motion: '移动', paint: '填色' } : parts;
+		colors.replaceChildren(...Object.entries(chips).map(([name, title]) => {
+			const value = rows.get(selected).style.getPropertyValue('--' + name);
+			const swatch = document.createElement('span');
+			const chip = document.createElement('i');
+			chip.style.background = value;
+			swatch.title = title;
+			swatch.append(chip, value);
+			return swatch;
+		}));
+	}
+
+	for (const key of Object.keys(names)) {
+		const row = document.createElement('label');
+		const sample = Object.hasOwn(config.appContrast, key)
+			? '<span class="rule"><i>↱</i><i>●</i><i>⇈</i></span>'
+			: '兰顿蚂蚁';
+		row.innerHTML = '<span class="name"><input type="radio" name="palette"><small aria-hidden="true"></small></span>'
+			+ '<span class="sample" aria-hidden="true">' + sample + '<b>Run</b></span>';
+		const radio = row.querySelector('input');
+		radio.after(names[key]);
+		radio.value = key;
+		radio.onchange = () => {
+			selection[target] = key;
+			if (target === 'app') independent = key;
+			preview();
+		};
+		rows.set(key, row);
+		if (Object.hasOwn(config.references, key)) {
+			const card = document.createElement('div');
+			card.className = 'reference-card';
+			const note = document.createElement('span');
+			note.className = 'reference-note';
+			note.setAttribute('aria-hidden', 'true');
+			note.textContent = notes[key];
+			row.append(note);
+			const source = document.createElement('a');
+			source.href = config.references[key];
+			source.target = '_blank';
+			source.rel = 'noopener noreferrer';
+			source.textContent = '来源 ↗';
+			source.setAttribute('aria-label', names[key] + ' 官方配色参考');
+			card.append(row, source);
+			cards.set(key, card);
+		}
+	}
+	function showSet(group) {
+		for (const button of groupButtons) {
+			button.hidden = ['references', 'contrast'].includes(button.id) && target !== 'app';
+			button.setAttribute('aria-pressed', String(button.id === group));
+		}
+		choices.replaceChildren(...groups[group].map(key => cards.get(key) ?? rows.get(key)));
+		preview();
+	}
+	for (const button of groupButtons) button.onclick = () => showSet(button.id);
+	function edit(area) {
+		target = area;
+		showSet(Object.keys(groups).find(group => groups[group].includes(palette(area))));
+	}
+	targets.article.onclick = () => edit('article');
+	targets.app.onclick = () => {
+		edit('app');
+		showPage(experimentPath);
+	};
+	follow.onchange = () => {
+		selection.app = follow.checked ? 'inherit' : independent;
+		targets.app.click();
+	};
+	edit(target);
+
+	function highlightPage() {
+		const { pathname, hash } = frame.contentWindow.location;
+		const tab = pathname === base.pathname ? '' : hash === '#experiment' ? 'experiments/langtons-ant/#experiment' : 'experiments/langtons-ant/';
+		for (const item of document.querySelectorAll('nav button')) {
+			item.setAttribute('aria-pressed', String(item.dataset.path === tab));
+		}
+	}
+	frame.onload = () => {
+		const doc = frame.contentDocument;
+		if (!doc) return;
+		highlightPage();
+		frame.contentWindow.addEventListener('hashchange', highlightPage);
+		doc.querySelector('#copy-tools')?.remove();
+		const root = doc.documentElement;
+		// The miniatures and the live page use the same CSS palette.
+		for (const [key, row] of rows) {
+			root.dataset.theme = key;
+			const style = frame.contentWindow.getComputedStyle(root);
+			row.style.setProperty('--scheme', style.colorScheme);
+			const card = cards.get(key);
+			if (card) card.style.setProperty('--accent', style.getPropertyValue('--accent'));
+			for (const name of [...Object.keys(parts), 'line', 'on-accent', 'muted', 'rule', 'motion', 'paint', 'motion-text', 'run', 'run-text']) {
+				row.style.setProperty('--' + name, style.getPropertyValue('--' + name).trim());
+			}
+		}
+		preview();
+	};
+	const experimentPath = 'experiments/langtons-ant/#experiment';
+	function showPage(path) {
+		const targetUrl = new URL(path, base);
+		const win = frame.contentWindow;
+		if (win.location.pathname !== targetUrl.pathname) {
+			frame.src = targetUrl;
+			return;
+		}
+		win.history.replaceState(null, '', targetUrl.href);
+		if (targetUrl.hash) win.document.querySelector(targetUrl.hash)?.scrollIntoView();
+		else win.scrollTo(0, 0);
+		highlightPage();
+	}
+	frame.src = new URL(experimentPath, base);
+	for (const button of document.querySelectorAll('nav button')) {
+		button.onclick = () => {
+			edit(button.dataset.path === experimentPath ? 'app' : 'article');
+			showPage(button.dataset.path);
+		};
+	}
+	save.onclick = async () => {
+		const value = { ...selection };
+		saving = true;
+		preview();
+		try {
+			const response = await fetch(new URL('__save-theme', base), {
+				method: 'POST', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ before: saved, value }),
+			});
+			if (!response.ok) throw new Error();
+			saved = value;
+			saving = false;
+			preview();
+			if (save.disabled) status.textContent = '已保存到本地';
+		} catch {
+			saving = false;
+			preview();
+			status.textContent = '保存失败，请刷新后重试';
+		}
+	};
+</script>
+</html>

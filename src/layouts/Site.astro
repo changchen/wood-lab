@@ -1,0 +1,29 @@
+---
+import { home, theme } from '../site';
+import '../styles/site.css';
+
+interface Props {
+	lang: string;
+	title: string;
+	description: string;
+	author?: string;
+}
+
+const { lang, title, description, author } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang} data-theme={theme}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="description" content={description} />
+		{author && <meta name="author" content={author} />}
+		<link rel="icon" type="image/x-icon" href={home + 'favicon.ico'} />
+		<link rel="icon" type="image/svg+xml" sizes="any" href={home + 'favicon.svg'} />
+		<title>{title}</title>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>

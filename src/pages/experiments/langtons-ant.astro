@@ -1,0 +1,241 @@
+---
+import Article from '../../layouts/Article.astro';
+import { appTheme } from '../../site';
+import LocalEditor from '../../components/LocalEditor.astro';
+import copy from '../../experiments/langtons-ant/copy.json';
+import '../../experiments/langtons-ant/experiment.css';
+---
+
+<Article
+	series="Play / 001"
+	published="2026-12-27"
+	title={`${copy.titleEn} · ${copy.titleZh} · Wood Lab`}
+	description="从黑白方格到六色循环，给兰顿蚂蚁编写规则，观察简单的动作怎样画出复杂的图案。"
+>
+	<div slot="topic" class="eyebrow" data-copy="topic">{copy.topic}</div>
+	<Fragment slot="title"><span lang="en" data-copy="titleEn">{copy.titleEn}</span> · <span data-copy="titleZh">{copy.titleZh}</span></Fragment>
+	<p slot="lead" class="lead" data-copy="lead">{copy.lead}</p>
+	<section class="article">
+		<h2 data-copy="storyTitle">{copy.storyTitle}</h2>
+		<p data-copy="rulesIntro">{copy.rulesIntro}</p>
+		<p>
+			<span data-copy="story">{copy.story}</span>
+			<small><a href="https://gwern.net/doc/cs/cellular-automaton/1986-langton.pdf#page=15">兰顿原文（PDF）</a></small>
+		</p>
+		<div class="rulecards">
+			<div class="rulecard">
+				<svg viewBox="0 0 90 80" aria-label="白格右转">
+					<rect x="7" y="5" width="76" height="70" rx="3" fill="#fff" stroke="#aeb9b0" />
+					<path d="M32 5V75M57 5V75M7 28H83M7 52H83" stroke="#d6ded7" />
+					<path
+						d="M45 64V40H73M66 34L73 40 66 46"
+						fill="none"
+						stroke="#c65c35"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+					<circle cx="45" cy="40" r="4" fill="#c65c35" />
+				</svg>
+				<div>
+					<strong data-copy="whiteTitle">{copy.whiteTitle}</strong>
+					<span data-copy="whiteRule">{copy.whiteRule}</span>
+				</div>
+			</div>
+			<div class="rulecard">
+				<svg viewBox="0 0 90 80" aria-label="黑格左转">
+					<rect x="7" y="5" width="76" height="70" rx="3" fill="#fff" stroke="#aeb9b0" />
+					<path d="M32 5V75M57 5V75M7 28H83M7 52H83" stroke="#d6ded7" />
+					<rect x="32" y="28" width="25" height="24" fill="#26322d" />
+					<path
+						d="M45 64V40H17M24 34L17 40 24 46"
+						fill="none"
+						stroke="#c65c35"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+					<circle cx="45" cy="40" r="4" fill="#c65c35" />
+				</svg>
+				<div>
+					<strong data-copy="blackTitle">{copy.blackTitle}</strong>
+					<span data-copy="blackRule">{copy.blackRule}</span>
+				</div>
+			</div>
+		</div>
+	</section>
+	<section id="experiment" aria-label="交互实验">
+		<h2 data-copy="labTitle">{copy.labTitle}</h2>
+		<p data-copy="guess">{copy.guess}</p>
+		<div id="lab-window" data-theme={appTheme} lang="en">
+			<button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path class="expand" d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8" />
+					<path class="shrink" d="M21 3l-7 7m0-7v7h7M3 21l7-7m0 7v-7H3" />
+				</svg>
+			</button>
+			<div class="workspace">
+				<div class="stage">
+					<h3>Map</h3>
+					<div class="map-settings">
+						<label>Pattern
+							<button id="pattern" class="choice"></button>
+						</label>
+						<label id="baseLabel">Base <button id="baseColor" class="choice"></button></label>
+						<label id="accentLabel" hidden>Accent <button id="accentColor" class="choice"></button></label>
+						<label id="widthLabel" hidden>Width
+							<button id="band" class="choice"></button>
+						</label>
+						<div id="customMap" hidden>
+							<div id="tile" role="group" aria-label="Draw a repeating tile"></div>
+							<div>
+								<div id="palette" role="group" aria-label="Brush color"></div>
+								<p>Pick a color and tap cells to paint. The tile repeats in every direction. The ant starts in the top left cell.</p>
+								<button id="erase">Clear tile</button>
+							</div>
+						</div>
+					</div>
+					<div class="metrics">
+						<div class="metric">
+							<span>Steps</span>
+							<b id="count">0</b>
+						</div>
+						<div class="metric">
+							<span title="Cells that differ from the starting map">Changed cells</span>
+							<b id="changedCount">0</b>
+						</div>
+						<div class="metric rate" title="Steps per second">
+							<b id="rate">—</b><span>/s</span>
+						</div>
+						<span id="viewInfo" title="Visible cells (width × height)"></span>
+						<div class="zoom" role="group" aria-label="Map zoom">
+							<button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+							<button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+							<button id="auto-zoom" aria-label="Auto-fit trail" aria-pressed="true" title="Fit the whole trail automatically">
+								<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+								</svg>
+							</button>
+						</div>
+					</div>
+					<div class="viewport" id="viewport">
+						<canvas id="world" tabindex="0" aria-label="Grid showing the ant and its trail" aria-describedby="map-key map-help"></canvas>
+					</div>
+					<div class="status" id="status" role="status"></div>
+				</div>
+				<div class="editor">
+					<h3>Ant Program</h3>
+					<div class="buttons" role="group" aria-label="Run controls">
+						<button id="preset" class="choice"></button>
+						<button class="primary" id="play">Run</button>
+						<div class="step-button">
+							<button id="step">Step</button>
+							<button id="stride" value="1" aria-label="Switch to 1000 steps" title="Switch to 1000 steps">
+								<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M3 6h14l-4-4M17 14H3l4 4" />
+								</svg>
+							</button>
+						</div>
+						<button id="reset">Reset</button>
+					</div>
+					<div class="speedrow">
+						<label for="speed">Speed</label>
+						<button id="speed" class="choice"></button>
+						<label for="limit">Limit</label>
+						<div class="step-limit">
+							<input id="limit" role="spinbutton" aria-label="Step limit" aria-valuemin="1" aria-valuemax={Number.MAX_SAFE_INTEGER} aria-valuenow="20000" value="20K" inputmode="text" autocomplete="off" title="20,000 steps (e.g. 20K, 10M, 10B)" />
+							<button id="limit-up" aria-label="Raise step limit" title="Raise step limit"></button>
+							<button id="limit-down" aria-label="Lower step limit" title="Lower step limit"></button>
+						</div>
+					</div>
+					<p id="missing" role="status" hidden></p>
+					<div class="loop" id="program">
+						<div class="loophead">
+							<div>↻ Repeat <button id="more">＋ Add rule</button></div>
+							<div id="pager" hidden>
+								<button id="prev-page" aria-label="Previous rules">‹</button>
+								<label>Page <input id="page" type="number" min="1" value="1" /></label>
+								<span id="pages"></span>
+								<button id="next-page" aria-label="Next rules">›</button>
+							</div>
+						</div>
+						<div class="decision" role="group" aria-label="Rules by cell color">
+							<div id="conditions"></div>
+						</div>
+					</div>
+				</div>
+				<div class="help">
+					<div class="help-head">
+						<h3 data-copy="helpTitle">{copy.helpTitle}</h3>
+						<div id="map-key">
+							<span class="map-symbol">
+								<svg class="map-key" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0 15 15 8 12 1 15Z" fill="#c65c35" /></svg>
+								<span data-copy="antKey">{copy.antKey}</span>
+							</span>
+							<span class="map-symbol">
+								<svg class="map-key" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" stroke="#4384b0" stroke-width="1.4" fill="none" /></svg>
+								<span data-copy="originKey">{copy.originKey}</span>
+							</span>
+							<span class="map-symbol">
+								<svg class="map-key" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+								</svg>
+								<span data-copy="fitKey">{copy.fitKey}</span>
+							</span>
+						</div>
+					</div>
+					<dl>
+						<dt data-copy="mapTipTitle">{copy.mapTipTitle}</dt>
+						<dd id="map-help" data-copy="hint">{copy.hint}</dd>
+						<dt data-copy="editTipTitle">{copy.editTipTitle}</dt>
+						<dd data-copy="helpExtra">{copy.helpExtra}</dd>
+						<dt data-copy="ruleTipTitle">{copy.ruleTipTitle}</dt>
+						<dd data-copy="help">{copy.help}</dd>
+						<dt data-copy="limitTipTitle">{copy.limitTipTitle}</dt>
+						<dd data-copy="limitTip">{copy.limitTip}</dd>
+					</dl>
+				</div>
+			</div>
+			<div lang="en" id="choice-menu" popover="auto" role="menu"></div>
+			<div lang="en" id="action-picker" popover="auto" role="dialog" aria-label="Edit action">
+				<div class="action-grid">
+					<div id="action-options"></div>
+					<div id="distance-row" role="group" aria-label="Distance" hidden>
+						<span>Distance</span>
+						<button id="distance-minus" aria-label="Decrease distance">−</button>
+						<output id="distance" aria-label="Distance in cells"></output>
+						<button id="distance-plus" aria-label="Increase distance">+</button>
+					</div>
+				</div>
+				<button id="delete-action" type="button">Delete</button>
+			</div>
+		</div>
+	</section>
+	<section class="article discovery">
+		<h2 id="discovery" data-copy="discoveryTitle">{copy.discoveryTitle}</h2>
+		<h3 data-copy="memoryTitle">{copy.memoryTitle}</h3>
+		<p data-copy="discovery">{copy.discovery}</p>
+		<p data-copy="memory">{copy.memory}</p>
+		<p data-copy="feedback">{copy.feedback}</p>
+		<h3 data-copy="explanationTitle">{copy.explanationTitle}</h3>
+		<p data-copy="explanation">{copy.explanation}</p>
+		<p>
+			<span data-copy="period">{copy.period}</span>
+			<small><a href="https://mathworld.wolfram.com/LangtonsAnt.html">MathWorld</a></small>
+		</p>
+		<p data-copy="road">{copy.road}</p>
+		<p data-copy="emergence">{copy.emergence}</p>
+	</section>
+	<section class="article">
+		<h2 data-copy="tryTitle">{copy.tryTitle}</h2>
+		<p data-copy="mapQuestion">{copy.mapQuestion}</p>
+		<p data-copy="ruleQuestion">{copy.ruleQuestion}</p>
+		<p data-copy="colorQuestion">{copy.colorQuestion}</p>
+		<p data-copy="createQuestion">{copy.createQuestion}</p>
+		<p><a href="#experiment" data-copy="backToExperiment">{copy.backToExperiment}</a></p>
+	</section>
+	<Fragment slot="tools">
+		<script>
+			import '../../experiments/langtons-ant/experiment.js';
+		</script>
+		{import.meta.env.DEV && process.env.WOOD_LAB_EDIT === '1' && <LocalEditor />}
+	</Fragment>
+</Article>

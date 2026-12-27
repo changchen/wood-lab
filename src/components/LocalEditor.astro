@@ -1,0 +1,127 @@
+<div id="copy-tools" role="group" aria-label="本地文字编辑">
+	<span role="status"></span>
+	<button type="button" id="edit-copy">编辑文字</button>
+	<button type="button" id="cancel-copy" hidden>取消</button>
+	<button type="button" id="save-copy" class="primary" hidden>保存到本地</button>
+</div>
+
+<style is:inline>
+	#copy-tools {
+		position: fixed;
+		z-index: 30;
+		bottom: max(16px, env(safe-area-inset-bottom));
+		right: 16px;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		gap: 8px;
+		max-width: calc(100% - 32px);
+		padding: 6px;
+		border: 1px solid var(--line);
+		border-radius: 13px;
+		background: var(--surface);
+		box-shadow: 0 4px 24px #0002;
+		font-size: 13px;
+	}
+	#copy-tools span:not(:empty) { padding: 0 8px; }
+	#copy-tools span:empty { display: none; }
+	[data-copy][contenteditable] {
+		outline: 1px dashed var(--accent);
+		outline-offset: 3px;
+		border-radius: 3px;
+		cursor: text;
+		white-space: pre-wrap;
+		text-transform: none;
+		scroll-margin-bottom: 110px;
+	}
+	[data-copy][contenteditable]:focus {
+		outline: 2px solid var(--accent);
+		background: var(--notice);
+	}
+	body:has([data-copy][contenteditable]) { padding-bottom: 110px; }
+</style>
+
+<script is:inline>
+(() => {
+	const fields = [...document.querySelectorAll('[data-copy]')];
+	const edit = document.getElementById('edit-copy');
+	const cancel = document.getElementById('cancel-copy');
+	const save = document.getElementById('save-copy');
+	const status = document.querySelector('#copy-tools span');
+	const original = new Map();
+	let busy = false;
+
+	function finish(message) {
+		for (const [field, text] of original) {
+			field.removeAttribute('contenteditable');
+			field.textContent = text;
+		}
+		original.clear();
+		edit.hidden = false;
+		save.hidden = cancel.hidden = true;
+		status.textContent = message;
+	}
+
+	function changes() {
+		return fields.filter(field => original.has(field) && field.textContent !== original.get(field))
+			.map(field => ({ key: field.dataset.copy, before: original.get(field), value: field.textContent }));
+	}
+
+	edit.onclick = () => {
+		for (const field of fields) {
+			original.set(field, field.textContent);
+			field.contentEditable = 'plaintext-only';
+		}
+		edit.hidden = true;
+		save.hidden = cancel.hidden = false;
+		status.textContent = '点击虚线内的文字修改';
+	};
+	cancel.onclick = () => finish('');
+
+	save.onclick = async () => {
+		const pending = changes();
+		if (!pending.length) return finish('没有修改');
+		const invalid = pending.find(({value}) => !value.trim() || value.length > 5000);
+		if (invalid) {
+			status.textContent = '每段请保留 1 到 5,000 个字';
+			fields.find(field => field.dataset.copy === invalid.key).focus();
+			return;
+		}
+		busy = save.disabled = cancel.disabled = true;
+		status.textContent = '保存中…';
+		for (const field of fields) field.removeAttribute('contenteditable');
+		try {
+			const response = await fetch('/wood-lab/__save-ant', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(pending),
+			});
+			if (response.status === 409) throw new Error('原文已在别处修改，请复制你的改动后刷新');
+			if (response.status !== 204) throw new Error('保存失败，请检查本地编辑服务');
+			for (const field of fields) original.set(field, field.textContent);
+			document.title = fields.find(f => f.dataset.copy === 'titleEn').textContent + ' · ' +
+				fields.find(f => f.dataset.copy === 'titleZh').textContent + ' · Wood Lab';
+			finish('已保存到本地');
+		} catch (error) {
+			for (const field of fields) field.contentEditable = 'plaintext-only';
+			status.textContent = error.message;
+		} finally {
+			busy = save.disabled = cancel.disabled = false;
+		}
+	};
+	document.addEventListener('keydown', event => {
+		if (!edit.hidden || event.isComposing) return;
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+			event.preventDefault();
+			if (!busy) save.click();
+		}
+	});
+	window.addEventListener('beforeunload', event => {
+		if (changes().length) {
+			event.preventDefault();
+			event.returnValue = true;
+		}
+	});
+})();
+</script>

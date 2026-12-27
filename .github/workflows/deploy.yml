@@ -4,6 +4,35 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      theme:
+        description: Home and article theme for this deployment
+        type: choice
+        default: default
+        options:
+          - default
+          - white
+          - black
+          - green
+          - indigo
+          - fog
+          - graphite
+          - paper
+          - sage
+          - print
+          - glacier
+          - moss
+          - rose
+          - plum
+          - midnight
+          - spruce
+      app_theme:
+        description: App theme for this deployment
+        type: choice
+        default: default
+        options: [default, inherit, white, black, green, indigo, fog, graphite, paper, sage, print, glacier, moss, rose, plum, midnight, spruce,
+          duo-primer, duo-solarized, duo-carbon, duo-nord,
+          duo-harbor, duo-mint, duo-sand, duo-lilac, duo-navy, duo-pine, duo-ink, duo-aubergine]
 
 permissions:
   contents: read
@@ -19,6 +48,9 @@ jobs:
 
       - name: Install, build, and upload site
         uses: withastro/action@v6
+        env:
+          WOOD_LAB_THEME: ${{ inputs.theme != 'default' && inputs.theme || vars.WOOD_LAB_THEME }}
+          WOOD_LAB_APP_THEME: ${{ inputs.app_theme != 'default' && inputs.app_theme || vars.WOOD_LAB_APP_THEME }}
         with:
           node-version: 24
 

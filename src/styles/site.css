@@ -1,0 +1,169 @@
+@import './app-contrast.css';
+
+/* Reset every token so an embedded app can switch between light and dark independently. */
+:where([data-theme]) {
+	color-scheme: light;
+	--page: #fff;
+	--surface: #f6f7f8;
+	--ink: #181c1b;
+	--muted: #58625e;
+	--line: #d8dedb;
+	--accent: #236348;
+	--on-accent: #fff;
+	--control: #fff;
+	--inset: #edf1ef;
+	--notice: #e7f2ed;
+	--warning: #8d4d22;
+}
+
+[data-theme='black'] {
+	color-scheme: dark;
+	--page: #000;
+	--surface: #171918;
+	--ink: #f3f5f4;
+	--muted: #b2bcb6;
+	--line: #393f3c;
+	--accent: #93dbb1;
+	--on-accent: #0c271b;
+	--control: #252b28;
+	--inset: #202622;
+	--notice: #193027;
+	--warning: #ffbd84;
+}
+
+[data-theme='green'] {
+	--page: #eef5ee;
+	--surface: #fcfefb;
+	--ink: #18241d;
+	--muted: #516458;
+	--line: #d1ddd3;
+	--accent: #28644d;
+	--inset: #eef4ec;
+	--notice: #e1eee2;
+}
+
+[data-theme='indigo'] {
+	--page: #f0f4fa;
+	--surface: #fcfdff;
+	--ink: #192338;
+	--muted: #546278;
+	--line: #d0d9e9;
+	--accent: #394e9e;
+	--inset: #edf1fa;
+	--notice: #e2e8fc;
+}
+
+/* Muted palettes use a flat background and a shared tonal scale. */
+[data-theme='fog'] {
+	--page: #f3f5f6;
+	--surface: #fcfdfd;
+	--ink: #242b31;
+	--accent: #4c6070;
+}
+[data-theme='graphite'] {
+	--page: #f6f6f6;
+	--surface: #fdfdfd;
+	--ink: #252525;
+	--accent: #454545;
+}
+[data-theme='paper'] {
+	--page: #f6f3ec;
+	--surface: #fdfcfa;
+	--ink: #302b26;
+	--accent: #715b49;
+}
+[data-theme='sage'] {
+	--page: #f2f5f1;
+	--surface: #fcfdfc;
+	--ink: #252c27;
+	--accent: #506458;
+}
+[data-theme='print'] {
+	--page: #ffffff;
+	--surface: #efefef;
+	--ink: #111111;
+	--accent: #161616;
+}
+[data-theme='glacier'] {
+	--page: #d5e5ed;
+	--surface: #f4f9fc;
+	--ink: #172f43;
+	--accent: #205576;
+}
+[data-theme='moss'] {
+	--page: #e1e5cc;
+	--surface: #f9f9ef;
+	--ink: #2d3321;
+	--accent: #495923;
+}
+[data-theme='rose'] {
+	--page: #efdbd3;
+	--surface: #fff8f4;
+	--ink: #402725;
+	--accent: #873e35;
+}
+:is([data-theme='fog'], [data-theme='graphite'], [data-theme='paper'], [data-theme='sage'],
+	[data-theme='print'], [data-theme='glacier'], [data-theme='moss'], [data-theme='rose']) {
+	--muted: color-mix(in srgb, var(--ink) 73%, white);
+	--line: color-mix(in srgb, var(--accent) 21%, var(--page));
+	--inset: color-mix(in srgb, var(--accent) 5%, var(--page));
+	--notice: color-mix(in srgb, var(--accent) 10%, var(--page));
+}
+
+[data-theme='plum'] {
+	--page: #352e40;
+	--surface: #43394f;
+	--ink: #f6eef9;
+	--accent: #e2baf0;
+}
+[data-theme='spruce'] {
+	--page: #142e29;
+	--surface: #1d3b34;
+	--ink: #edf5ed;
+	--accent: #a9dfbd;
+}
+[data-theme='midnight'] {
+	--page: #161f30;
+	--surface: #212e43;
+	--ink: #eff3fb;
+	--accent: #efc484;
+}
+:is([data-theme='plum'], [data-theme='spruce'], [data-theme='midnight']) {
+	color-scheme: dark;
+	--on-accent: var(--page);
+	--muted: color-mix(in srgb, var(--ink) 76%, var(--page));
+	--control: color-mix(in srgb, var(--ink) 7%, var(--surface));
+	--line: color-mix(in srgb, var(--ink) 25%, var(--surface));
+	--inset: var(--page);
+	--notice: color-mix(in srgb, var(--accent) 13%, var(--surface));
+	--warning: #ffbd99;
+}
+
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	min-height: 100vh;
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+	background: var(--page);
+	color: var(--ink);
+}
+[data-theme='green'] body {
+	background-image:
+		radial-gradient(circle at top right, rgb(61 112 82 / 12%), transparent 30rem),
+		linear-gradient(#fbfdf9, transparent 100vh);
+}
+[data-theme='indigo'] body {
+	background-image:
+		radial-gradient(circle at top right, rgb(78 100 180 / 11%), transparent 30rem),
+		linear-gradient(#f8faff, transparent 100vh);
+}
+a {
+	color: var(--accent);
+	text-underline-offset: 3px;
+}
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}

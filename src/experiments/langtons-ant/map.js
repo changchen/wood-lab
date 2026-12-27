@@ -1,0 +1,116 @@
+// A finite tile defines the initial color even far outside the visible grid.
+export function makeTile(pattern, base, accent, width, custom) {
+	if (pattern === 'custom') return custom;
+	if (pattern === 'solid') return [[base]];
+	const size = 2 * width;
+	return Array.from({ length: size }, (_, y) =>
+		Array.from({ length: size }, (_, x) => {
+			const column = Math.floor(x / width);
+			const row = Math.floor(y / width);
+			const stripe = {
+				check: column + row,
+				rows: row,
+				columns: column,
+				diagonal: Math.floor((x + y) / width),
+			}[pattern];
+			return stripe % 2 ? accent : base;
+		}),
+	);
+}
+
+export function initialColor(tile, x, y) {
+	const wrap = (n, size) => ((n % size) + size) % size;
+	const row = tile[wrap(y, tile.length)];
+	return row[wrap(x, row.length)];
+}
+
+export function mapEditor({ names, inks, choice, widthOptions, colorChoice, onChange }) {
+	const get = (id) => document.getElementById(id);
+	const pattern = get('pattern');
+	const base = get('baseColor');
+	const accent = get('accentColor');
+	const band = get('band');
+	const widths = { check: 1, rows: 1, columns: 1, diagonal: 2 };
+	const custom = Array.from({ length: 4 }, () => Array(4).fill('white'));
+	let brush = 'black';
+
+	const setBase = colorChoice(base, 'white', 'Base', update);
+	colorChoice(accent, 'black', 'Accent', update);
+	for (const [color, name] of Object.entries(names)) {
+		const button = document.createElement('button');
+		button.style.backgroundColor = inks[color];
+		button.title = name;
+		button.setAttribute('aria-label', name + ' brush');
+		button.setAttribute('aria-pressed', color === brush);
+		button.onclick = () => {
+			get('palette').querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', false);
+			button.setAttribute('aria-pressed', true);
+			brush = color;
+		};
+		get('palette').append(button);
+	}
+
+	function update() {
+		if (pattern.value === 'default' && base.value !== 'white') setPattern('solid');
+		const mode = pattern.value === 'default' ? 'solid' : pattern.value;
+		get('customMap').hidden = mode !== 'custom';
+		get('baseLabel').hidden = mode === 'custom';
+		get('accentLabel').hidden = get('widthLabel').hidden = mode === 'custom' || mode === 'solid';
+		onChange(makeTile(mode, base.value, accent.value, Number(band.value), custom));
+	}
+	const setWidth = choice(band, 'Width', widthOptions, 1, (value) => {
+		widths[pattern.value] = Number(value);
+		update();
+	});
+	const setPattern = choice(pattern, 'Pattern', {
+		default: 'Default (white)', solid: 'Solid', check: 'Checkerboard',
+		rows: 'Horizontal stripes', columns: 'Vertical stripes',
+		diagonal: 'Diagonal stripes', custom: 'Draw your own'
+	}, 'default', (value) => {
+		if (value === 'default') setBase('white');
+		if (value in widths) setWidth(widths[value]);
+		update();
+	});
+
+	function drawCells() {
+		get('tile').replaceChildren();
+		custom.forEach((row, y) =>
+			row.forEach((color, x) => {
+				const cell = document.createElement('button');
+				function paint(c) {
+					row[x] = c;
+					cell.style.backgroundColor = inks[c];
+					cell.setAttribute('aria-label', `Row ${y + 1}, column ${x + 1}, ${names[c]}`);
+				}
+				paint(color);
+				cell.onclick = () => {
+					paint(brush);
+					update();
+				};
+				get('tile').append(cell);
+			}),
+		);
+	}
+	get('erase').onclick = () => {
+		custom.forEach((row) => row.fill('white'));
+		drawCells();
+		update();
+	};
+	drawCells();
+	update();
+}
+
+// One pixel per cell. The repeating fill is anchored to the world origin, not the screen.
+export function tileFill(ctx, tile, inks) {
+	const image = document.createElement('canvas');
+	image.width = tile[0].length;
+	image.height = tile.length;
+	const pen = image.getContext('2d');
+	tile.forEach((row, y) =>
+		row.forEach((color, x) => {
+			pen.fillStyle = inks[color];
+			pen.fillRect(x, y, 1, 1);
+		}),
+	);
+	return ctx.createPattern(image, 'repeat');
+}

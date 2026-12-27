@@ -1,0 +1,51 @@
+{
+	"defaultTheme": "paper",
+	"defaultAppTheme": "white",
+	"featured": [
+		"paper",
+		"print",
+		"moss",
+		"glacier",
+		"rose",
+		"plum",
+		"spruce",
+		"midnight"
+	],
+	"references": {
+		"duo-primer": "https://primer.style/product/primitives/color/",
+		"duo-solarized": "https://ethanschoonover.com/solarized/",
+		"duo-carbon": "https://carbondesignsystem.com/elements/color/overview/",
+		"duo-nord": "https://www.nordtheme.com/docs/colors-and-palettes/"
+	},
+	"appContrast": {
+		"duo-primer": "GitHub Primer",
+		"duo-solarized": "Solarized",
+		"duo-carbon": "IBM Carbon",
+		"duo-nord": "Nord",
+		"duo-harbor": "海蓝橙",
+		"duo-mint": "薄荷莓红",
+		"duo-sand": "杏黄靛蓝",
+		"duo-lilac": "藤紫松绿",
+		"duo-navy": "墨蓝金黄",
+		"duo-pine": "松绿蜜桃",
+		"duo-ink": "炭黑冰青",
+		"duo-aubergine": "深紫青柠"
+	},
+	"names": {
+		"print": "黑白印刷",
+		"glacier": "冰川蓝",
+		"moss": "橄榄绿",
+		"rose": "陶土玫瑰",
+		"plum": "暮紫",
+		"midnight": "夜蓝琥珀",
+		"spruce": "深松绿",
+		"fog": "雾蓝灰",
+		"graphite": "石墨灰",
+		"paper": "暖纸白",
+		"sage": "灰绿",
+		"indigo": "靛蓝",
+		"green": "浅绿",
+		"white": "纯白",
+		"black": "深黑"
+	}
+}

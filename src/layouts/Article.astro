@@ -1,0 +1,59 @@
+---
+import Site from './Site.astro';
+import { home } from '../site';
+import '../styles/article.css';
+
+interface Props {
+	title: string;
+	description: string;
+	series: string;
+	author?: string;
+	published: string;
+	updated?: string;
+	aiDisclosure?: string | false;
+}
+
+const {
+	title, description, series, published, updated,
+	author = 'Chen Chang',
+	aiDisclosure = `本文由 ${author} 与 AI 协作完成。`,
+} = Astro.props;
+const displayDate = (date: string) => date.replaceAll('-', '.');
+const articleUrl = new URL(Astro.url.pathname, Astro.site).href;
+const feedbackUrl = new URL('https://github.com/changchen/wood-lab/issues/new');
+feedbackUrl.searchParams.set('title', `[${title.split(' · Wood Lab')[0]}] `);
+feedbackUrl.searchParams.set('body', `${articleUrl}\n\n`);
+---
+
+<Site lang="zh-CN" title={title} description={description} author={author}>
+	<header>
+		<a class="brand" href={home} aria-label="返回 Wood Lab 首页">
+			Wood<span>Lab</span>
+		</a>
+		<div class="kicker">{series}</div>
+	</header>
+	<main>
+		<article>
+			<div class="hero">
+				<slot name="topic" />
+				<h1><slot name="title" /></h1>
+				<div class="byline">
+					<span>{author}</span>
+					<time datetime={published}>{displayDate(published)}</time>
+					{updated && updated !== published && <span>更新于 <time datetime={updated}>{displayDate(updated)}</time></span>}
+				</div>
+				<slot name="lead" />
+			</div>
+			<slot />
+			<footer class="credits">
+				{aiDisclosure && <span>{aiDisclosure}</span>}
+				<div class="credit-links">
+					<a rel="license" href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">图文许可</a>
+					<a href="https://github.com/changchen/wood-lab/blob/main/LICENSE">代码许可</a>
+					<a href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub 公开反馈</a>
+				</div>
+			</footer>
+		</article>
+	</main>
+	<slot name="tools" />
+</Site>

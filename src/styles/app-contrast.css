@@ -1,0 +1,155 @@
+/* Keep the canvas neutral. Contrast the main action with the workspace,
+   and give movement and painting distinct colors within each rule. */
+[data-theme^='duo-'] {
+	--run: var(--accent);
+	--run-text: var(--on-accent);
+	--motion-text: var(--on-accent);
+	--muted: color-mix(in srgb, var(--ink) 80%, var(--page));
+	--line: color-mix(in srgb, var(--ink) 33%, var(--surface));
+	--inset: color-mix(in srgb, var(--ink) 8%, var(--surface));
+	--notice: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+/* These are Wood Lab adaptations. Palette sources are linked in themes.json.
+   Reserve the strongest fill for Run, with quieter, distinct action blocks. */
+[data-theme='duo-primer'] {
+	--page: #f6f8fa;
+	--surface: #ffffff;
+	--ink: #1f2328;
+	--muted: #59636e;
+	--line: #d1d9e0;
+	--accent: #0969da;
+	--run: #1a7f37;
+	--rule: #f6f8fa;
+	--motion: #ddf4ff;
+	--motion-text: #0550ae;
+	--paint: #fbefff;
+}
+[data-theme='duo-solarized'] {
+	--page: #eee8d5;
+	--surface: #fdf6e3;
+	--control: #fffdf5;
+	--ink: #073642;
+	--muted: #50666c;
+	--line: #b6b8a9;
+	--accent: #006b67;
+	--run: #a33d13;
+	--rule: #eee8d5;
+	--motion: #c2e1d7;
+	--motion-text: #073642;
+	--paint: #f6d798;
+}
+[data-theme='duo-carbon'] {
+	color-scheme: dark;
+	--page: #161616;
+	--surface: #262626;
+	--control: #393939;
+	--ink: #f4f4f4;
+	--muted: #c6c6c6;
+	--line: #656565;
+	--accent: #78a9ff;
+	--on-accent: #161616;
+	--run: #0f62fe;
+	--run-text: #ffffff;
+	--rule: #393939;
+	--motion: #d0e2ff;
+	--motion-text: #002d9c;
+	--paint: #d9fbfb;
+	--warning: #ffb784;
+}
+[data-theme='duo-nord'] {
+	color-scheme: dark;
+	--page: #2e3440;
+	--surface: #3b4252;
+	--control: #434c5e;
+	--ink: #eceff4;
+	--muted: #d8dee9;
+	--line: #66748a;
+	--accent: #88c0d0;
+	--on-accent: #2e3440;
+	--run: #a3be8c;
+	--rule: #434c5e;
+	--motion: #88c0d0;
+	--paint: #ebcb8b;
+	--warning: #ffbf99;
+}
+
+[data-theme='duo-harbor'] {
+	--page: #dceaf5;
+	--surface: #f6faff;
+	--ink: #152f49;
+	--accent: #ae4017;
+	--rule: #c4dcf0;
+	--motion: #23618f;
+	--paint: #ffd095;
+}
+[data-theme='duo-mint'] {
+	--page: #d9efe5;
+	--surface: #f7fcf9;
+	--ink: #173831;
+	--accent: #a12f59;
+	--rule: #bde2d5;
+	--motion: #16685f;
+	--paint: #ffc4d8;
+}
+[data-theme='duo-sand'] {
+	--page: #f5e4c4;
+	--surface: #fffbf1;
+	--ink: #302941;
+	--accent: #413e94;
+	--rule: #f3d49a;
+	--motion: #5251a1;
+	--paint: #a9e5e1;
+}
+[data-theme='duo-lilac'] {
+	--page: #eae2f4;
+	--surface: #fcfaff;
+	--ink: #322948;
+	--accent: #106050;
+	--rule: #d9c9ee;
+	--motion: #644991;
+	--paint: #a2e7c7;
+}
+
+:is([data-theme='duo-navy'], [data-theme='duo-pine'], [data-theme='duo-ink'], [data-theme='duo-aubergine']) {
+	color-scheme: dark;
+	--on-accent: var(--page);
+	--control: color-mix(in srgb, var(--ink) 6%, var(--surface));
+	--warning: #ffb68e;
+}
+[data-theme='duo-navy'] {
+	--page: #162740;
+	--surface: #203651;
+	--ink: #eff6ff;
+	--accent: #ffcb5e;
+	--rule: #304f71;
+	--motion: #98d7ff;
+	--paint: #ffcf83;
+}
+[data-theme='duo-pine'] {
+	--page: #123633;
+	--surface: #1c4340;
+	--ink: #ecfaf6;
+	--accent: #ffb494;
+	--rule: #295950;
+	--motion: #8ee2ca;
+	--paint: #ffc29f;
+}
+[data-theme='duo-ink'] {
+	--page: #1c1c21;
+	--surface: #2a2a32;
+	--ink: #faf9ff;
+	--accent: #75eeee;
+	--rule: #41414e;
+	--motion: #95e8ef;
+	--paint: #ffabc0;
+}
+[data-theme='duo-aubergine'] {
+	--page: #33243f;
+	--surface: #412e50;
+	--ink: #fcf3ff;
+	--accent: #d0ee81;
+	--rule: #5b4168;
+	--motion: #ddbbff;
+	--paint: #cce98a;
+}

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "edit": "WOOD_LAB_EDIT=1 astro dev --host 127.0.0.1 --port 4324",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro"
