@@ -82,28 +82,36 @@ h3 {
 .article small a {
 	white-space: nowrap;
 }
-.byline {
+.byline,
+.credits {
 	display: flex;
 	align-items: baseline;
 	flex-wrap: wrap;
-	gap: 4px 16px;
-	margin: 10px 0 16px;
 	color: var(--muted);
+}
+.byline {
+	gap: 2px 24px;
+	margin: 10px 0 16px;
 	font-size: 14px;
+	/* Clip the separator when a date wraps to the start of a new line. */
+	overflow: clip;
+}
+.byline > :not(:first-child) {
+	position: relative;
+	white-space: nowrap;
+}
+.byline > :not(:first-child)::before {
+	content: '·';
+	position: absolute;
+	right: 100%;
+	width: 24px;
+	text-align: center;
 }
 .credits {
-	display: grid;
-	row-gap: 4px;
+	gap: 4px 10px;
 	margin-top: 36px;
 	padding-bottom: 48px;
-	color: var(--muted);
 	font-size: 13px;
-}
-.credit-links {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 4px 16px;
 }
 
 @media (max-width: 680px) {

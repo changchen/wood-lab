@@ -16,9 +16,12 @@ interface Props {
 const {
 	title, description, series, published, updated,
 	author = 'Chen Chang',
-	aiDisclosure = `本文由 ${author} 与 AI 协作完成。`,
+	aiDisclosure = '与 AI 协作完成',
 } = Astro.props;
-const displayDate = (date: string) => date.replaceAll('-', '.');
+const displayDate = (date: string) => {
+	const [year, month, day] = date.split('-');
+	return `${year} 年 ${Number(month)} 月 ${Number(day)} 日`;
+};
 const articleUrl = new URL(Astro.url.pathname, Astro.site).href;
 const feedbackUrl = new URL('https://github.com/changchen/wood-lab/issues/new');
 feedbackUrl.searchParams.set('title', `[${title.split(' · Wood Lab')[0]}] `);
@@ -38,7 +41,7 @@ feedbackUrl.searchParams.set('body', `${articleUrl}\n\n`);
 				<slot name="topic" />
 				<h1><slot name="title" /></h1>
 				<div class="byline">
-					<span>{author}</span>
+					<span>{author}{aiDisclosure && ` ${aiDisclosure}`}</span>
 					<time datetime={published}>{displayDate(published)}</time>
 					{updated && updated !== published && <span>更新于 <time datetime={updated}>{displayDate(updated)}</time></span>}
 				</div>
@@ -46,12 +49,11 @@ feedbackUrl.searchParams.set('body', `${articleUrl}\n\n`);
 			</div>
 			<slot />
 			<footer class="credits">
-				{aiDisclosure && <span>{aiDisclosure}</span>}
-				<div class="credit-links">
-					<a rel="license" href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">图文许可</a>
-					<a href="https://github.com/changchen/wood-lab/blob/main/LICENSE">代码许可</a>
-					<a href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub 公开反馈</a>
-				</div>
+				<a rel="license" href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">图文许可</a>
+				<span aria-hidden="true">·</span>
+				<a href="https://github.com/changchen/wood-lab/blob/main/LICENSE">代码许可</a>
+				<span aria-hidden="true">·</span>
+				<a href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub 公开反馈</a>
 			</footer>
 		</article>
 	</main>

@@ -3,7 +3,7 @@ Wood Lab: experiments in time, space, information and discovery.
 
 ## Articles and licensing
 
-Use `src/layouts/Article.astro` for articles. Set `published` to the article date in YYYY-MM-DD format. Set `updated` for substantial revisions. The layout defaults to Chen Chang and the shared AI disclosure. Override `author` or `aiDisclosure` per article, or set `aiDisclosure={false}` when no AI was involved.
+Use `src/layouts/Article.astro` for articles. Set `published` to the article date in YYYY-MM-DD format. Set `updated` for substantial revisions. The byline under the title shows the author (default Chen Chang), an AI credit and the date. Override `author` or supply `aiDisclosure` as a phrase following the author's name. Set `aiDisclosure={false}` when no AI was involved. The footer links to the licenses and GitHub feedback.
 
 The source code uses the [MIT License](LICENSE). Original article text and illustrations use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Third-party materials retain their own terms.
 
