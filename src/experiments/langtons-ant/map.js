@@ -24,18 +24,17 @@ export function initialColor(tile, x, y) {
 	return row[wrap(x, row.length)];
 }
 
-export function mapEditor({ names, inks, choice, widthOptions, colorChoice, onChange }) {
+export function mapEditor({ map, names, inks, choice, widthOptions, colorChoice, onChange }) {
 	const get = (id) => document.getElementById(id);
 	const pattern = get('pattern');
 	const base = get('baseColor');
 	const accent = get('accentColor');
 	const band = get('band');
-	const widths = { check: 1, rows: 1, columns: 1, diagonal: 2 };
-	const custom = Array.from({ length: 4 }, () => Array(4).fill('white'));
+	const { widths, custom } = map;
 	let brush = 'black';
 
-	const setBase = colorChoice(base, 'white', 'Base', update);
-	colorChoice(accent, 'black', 'Accent', update);
+	const setBase = colorChoice(base, map.base, 'Base', update);
+	colorChoice(accent, map.accent, 'Accent', update);
 	for (const [color, name] of Object.entries(names)) {
 		const button = document.createElement('button');
 		button.style.backgroundColor = inks[color];
@@ -52,13 +51,16 @@ export function mapEditor({ names, inks, choice, widthOptions, colorChoice, onCh
 
 	function update() {
 		if (pattern.value === 'default' && base.value !== 'white') setPattern('solid');
+		map.pattern = pattern.value;
+		map.base = base.value;
+		map.accent = accent.value;
 		const mode = pattern.value === 'default' ? 'solid' : pattern.value;
 		get('customMap').hidden = mode !== 'custom';
 		get('baseLabel').hidden = mode === 'custom';
 		get('accentLabel').hidden = get('widthLabel').hidden = mode === 'custom' || mode === 'solid';
 		onChange(makeTile(mode, base.value, accent.value, Number(band.value), custom));
 	}
-	const setWidth = choice(band, 'Width', widthOptions, 1, (value) => {
+	const setWidth = choice(band, 'Width', widthOptions, widths[map.pattern] ?? 1, (value) => {
 		widths[pattern.value] = Number(value);
 		update();
 	});
@@ -66,7 +68,7 @@ export function mapEditor({ names, inks, choice, widthOptions, colorChoice, onCh
 		default: 'Default (white)', solid: 'Solid', check: 'Checkerboard',
 		rows: 'Horizontal stripes', columns: 'Vertical stripes',
 		diagonal: 'Diagonal stripes', custom: 'Draw your own'
-	}, 'default', (value) => {
+	}, map.pattern, (value) => {
 		if (value === 'default') setBase('white');
 		if (value in widths) setWidth(widths[value]);
 		update();

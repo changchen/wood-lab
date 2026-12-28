@@ -35,6 +35,7 @@
 }
 #lab-window {
 	--control-gap: 8px;
+	--panel-gap: 12px;
 	--control-size: 36px;
 	--control-font: 14px;
 }
@@ -108,7 +109,7 @@
 	grid-template-columns: auto minmax(0, 1fr) auto minmax(100px, 1fr);
 	color: var(--muted);
 	font-size: var(--control-font);
-	margin-bottom: 12px;
+	margin-bottom: var(--panel-gap);
 }
 #limit {
 	width: 100%;
@@ -178,7 +179,7 @@
 	min-height: 60px;
 }
 .metrics {
-	margin-bottom: 12px;
+	margin-bottom: var(--panel-gap);
 	min-height: 36px;
 }
 .metric {
@@ -597,13 +598,21 @@ button.choice[aria-expanded="true"] {
 	gap: 2px;
 	background: var(--fill);
 	position: relative;
-	clip-path: var(--arrow);
+	/* Inset each sloped edge by 1px perpendicular to it. The outer tip is 9px deep. */
+	--slope: calc(9 / 15);
+	--inset: hypot(1px, 1px * var(--slope));
+	--left: calc(var(--inset) + 1px * var(--slope));
+	--right: calc(100% - 9px - var(--inset) + 1px * var(--slope));
+	clip-path: polygon(
+		var(--left) 0, var(--right) 0, calc(100% - var(--inset)) 50%,
+		var(--right) 100%, var(--left) 100%, calc(9px + var(--inset)) 50%
+	);
 	border-radius: 0;
-	margin: 1px 2px;
+	margin: 1px 0;
 	color: inherit;
 	font-size: 12px;
 	padding: 0 2px;
-	width: calc(100% - 4px);
+	width: 100%;
 	min-height: 28px;
 	border: none;
 	white-space: nowrap;
@@ -791,6 +800,7 @@ button.choice[aria-expanded="true"] {
 }
 @media (hover: none) {
 	.action-button {
+		--slope: calc(9 / 19);
 		min-height: 36px;
 	}
 }
@@ -807,6 +817,70 @@ button.choice[aria-expanded="true"] {
 .map-key {
 	width: 14px;
 	height: 14px;
+}
+.share-bar {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+	padding-top: var(--panel-gap);
+	font-size: 13px;
+	color: var(--muted);
+}
+#share-status {
+	position: absolute;
+	bottom: 100%;
+	right: 0;
+	z-index: 1;
+	padding: 4px 8px;
+	border-radius: 6px;
+	background: var(--control);
+}
+#share-status.visually-hidden {
+	clip-path: inset(50%);
+	pointer-events: none;
+}
+#share-status:empty {
+	display: none;
+}
+.share-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--control-gap);
+}
+.share-actions button {
+	display: flex;
+	justify-content: center;
+	text-wrap: balance;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 4px 10px;
+	color: var(--accent);
+	font-size: inherit;
+	font-weight: 500;
+}
+.share-bar button:hover:not(:disabled) {
+	background: var(--notice);
+}
+.share-bar svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+#link-fallback {
+	width: 100%;
+	min-width: 0;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	color: var(--ink);
+	background: var(--control);
 }
 .help {
 	grid-column: 1 / -1;
@@ -896,14 +970,26 @@ button.choice[aria-expanded="true"] {
 }
 /* Shared tracks keep the canvas and the blocks aligned when map controls wrap. */
 @media (min-width: 801px) {
-	.workspace:not(:has(#missing:not([hidden]))) > :is(.stage, .editor) {
+	.stage {
+		padding-right: var(--panel-gap);
+	}
+	.workspace > :is(.stage, .editor) {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: subgrid;
-		grid-row: span 5;
+		grid-row: span 7;
+	}
+	/* The map spans the warning, rule editor and sharing controls.
+	   The last track is reserved for the optional completion message. */
+	.viewport {
+		grid-row: 4 / 7;
 	}
 	.loop {
+		grid-row: 5;
 		min-height: 560px;
+	}
+	.share-bar {
+		grid-row: 6;
 	}
 }
 @media (max-width: 960px) {
@@ -1088,11 +1174,11 @@ html:has(.fill-window) {
 	.expanded .buttons {
 		-webkit-app-region: no-drag;
 	}
-	.expanded .workspace:not(:has(#missing:not([hidden]))) {
+	.expanded .workspace {
 		height: 100%;
-		grid-template-rows: auto auto auto auto minmax(280px, 1fr) auto;
+		grid-template-rows: auto auto auto auto auto minmax(280px, 1fr) auto auto;
 	}
-	.expanded .workspace:not(:has(#missing:not([hidden]))) :is(.viewport, .loop) {
+	.expanded .workspace :is(.viewport, .loop) {
 		min-height: 0;
 	}
 }
@@ -1103,4 +1189,39 @@ html:has(.fill-window) {
 	.expanded .viewport {
 		max-height: none;
 	}
+}
+
+.challenges {
+	margin-block: 18px;
+	border-bottom: 1px solid var(--line);
+}
+.challenge {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 4px 20px;
+	padding-block: 16px;
+	border-top: 1px solid var(--line);
+}
+.challenge p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 15px;
+}
+.challenge a {
+	grid-area: 1 / 2 / 3 / 3;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 6px 14px;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+}
+.challenge a:hover {
+	background: var(--notice);
+	border-color: currentColor;
+}
+@media (max-width: 550px) {
+	.challenge a { grid-row: 1; }
+	.challenge p { grid-column: 1 / -1; }
 }

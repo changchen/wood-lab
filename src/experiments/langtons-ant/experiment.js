@@ -1,6 +1,10 @@
+import { classic, sixColors } from './programs.js';
 import { RuleBook } from './rules.js';
 import { initialColor, mapEditor, tileFill } from './map.js';
 import { dragHandle } from './drag.js';
+import { actionLimit, blankMap, colors, speeds } from './config.js';
+import { drawMap, patternPNG } from './drawing.js';
+import { setupSharing } from './sharing.js';
 
 let tile, background;
 const $ = (id) => document.getElementById(id),
@@ -28,7 +32,6 @@ const inks = {
 	blue: '#397cdc',
 	green: '#26a56d',
 };
-const colors = Object.keys(names);
 for (const c of colors) ACTIONS[c] = 'Paint ' + c;
 // A move without a suffix travels one square.
 function isMove(a) {
@@ -40,8 +43,6 @@ function distance(a) {
 function describeAction(a) {
 	return isMove(a) ? ACTIONS[a[0]] + ' ' + distance(a) + (distance(a) === 1 ? ' cell' : ' cells') : ACTIONS[a];
 }
-const presetRows = (spec) => Object.entries(spec).map(([color, actions]) => ({ color, actions }));
-const classic = () => presetRows({ white: ['R', 'black', 'M'], black: ['L', 'white', 'M'] });
 const dirs = [
 	[0, -1],
 	[1, 0],
@@ -51,7 +52,6 @@ const dirs = [
 const limit = $('limit');
 const ceiling = Number(limit.getAttribute('aria-valuemax'));
 let maxSteps = Number(limit.getAttribute('aria-valuenow'));
-const LIMIT = 10;
 let customRules;
 const pageSize = 24;
 let page = 0;
@@ -194,13 +194,16 @@ function loop(t) {
 	else if (playing) frame = requestAnimationFrame(loop);
 }
 let mapWarning = '';
+let patterned = false;
 function reset() {
 	stop();
 	manual = false;
 	drag = null;
 	world = fresh();
 	activeBranch = null;
-	const missing = [...new Set(tile.flat())].filter((c) => !rules.byColor.has(c)).map((c) => names[c]);
+	const tileColors = new Set(tile.flat());
+	patterned = tileColors.size > 1;
+	const missing = [...tileColors].filter((c) => !rules.byColor.has(c)).map((c) => names[c]);
 	mapWarning = missing.length ? 'The ant will stop on cells without a rule: ' + missing.join(', ') + '.' : '';
 	render();
 }
@@ -302,31 +305,7 @@ function draw() {
 	const { scale: s, x: cx, y: cy } = camera;
 	const ox = W / 2 - cx * s,
 		oy = H / 2 - cy * s;
-	ctx.imageSmoothingEnabled = false;
-	background.setTransform(new DOMMatrix([s, 0, 0, s, ox, oy]));
-	ctx.fillStyle = background;
-	ctx.fillRect(0, 0, W, H);
-	if (s >= 4) {
-		ctx.strokeStyle = s >= 12 ? '#bbc9c2aa' : '#bbc9c252';
-		ctx.lineWidth = 0.65;
-		ctx.beginPath();
-		for (let x = ox + Math.ceil(-ox / s) * s; x <= W; x += s) {
-			ctx.moveTo(x, 0);
-			ctx.lineTo(x, H);
-		}
-		for (let y = oy + Math.ceil(-oy / s) * s; y <= H; y += s) {
-			ctx.moveTo(0, y);
-			ctx.lineTo(W, y);
-		}
-		ctx.stroke();
-	}
-	for (const { x, y, color } of world.cells.values()) {
-		ctx.fillStyle = inks[color];
-		let px = ox + x * s,
-			py = oy + y * s;
-		if (px + s < 0 || px > W || py + s < 0 || py > H) continue;
-		ctx.fillRect(px, py, s + (s < 3 ? 0.15 : 0), s + (s < 3 ? 0.15 : 0));
-	}
+	drawMap(ctx, world, inks, background, W, H, ox, oy, s, true);
 	ctx.strokeStyle = '#4384b0';
 	ctx.lineWidth = 1.4;
 	const originSize = Math.max(4, s * 0.76);
@@ -354,7 +333,13 @@ function draw() {
 	$('zoom-out').disabled = s <= minScale;
 	$('viewInfo').textContent = Math.ceil(W / s) + ' × ' + Math.ceil(H / s);
 }
+function updateSaveMap() {
+	const save = $('save-png');
+	const disabled = save.hasAttribute('aria-busy') || (!patterned && world.cells.size === 0);
+	if (save.disabled !== disabled) save.disabled = disabled;
+}
 function render() {
+	updateSaveMap();
 	draw();
 	$('count').textContent = fmt(world.n);
 	$('changedCount').textContent = fmt(world.cells.size);
@@ -376,11 +361,10 @@ function render() {
 	}
 	if (reached && !blocked) {
 		message =
-			'Completed ' +
-			fmt(world.n) +
+			`Completed ${fmt(world.n)} ${world.n === 1 ? 'step' : 'steps'}. ` +
 			(world.n >= ceiling
-				? ' steps. Maximum reached. Reset to start again.'
-				: ' steps. Raise the limit to continue or reset to start again.');
+				? 'Maximum reached. Reset to start again.'
+				: 'Raise the limit to continue or reset to start again.');
 	}
 	if ($('status').textContent !== message) $('status').textContent = message;
 	$('play').textContent = playing ? 'Pause' : world.n ? 'Continue' : 'Run';
@@ -588,10 +572,9 @@ const cellOptions = (count) => Object.fromEntries(Array.from({ length: count }, 
 const setProgram = choice($('preset'), 'Program', {
 	classic: 'B&W Cycle', six: '6-Color Cycle', custom: 'Custom'
 }, 'classic', loadProgram, { disabled: (value) => value === 'custom' && !customRules });
-const speeds = ['auto', '2', '20', '200', '2000', '20000', 'max'];
 const speedLabels = Object.fromEntries(speeds.map(value =>
 	[value, value === 'auto' ? 'Auto' : value === 'max' ? 'Max' : fmt(Number(value)) + ' /s']));
-choice($('speed'), 'Speed', speedLabels, 'auto', () => {
+const setSpeed = choice($('speed'), 'Speed', speedLabels, 'auto', () => {
 	if (playing) {
 		stop();
 		start();
@@ -645,7 +628,7 @@ function buildActions(branch, box, header) {
 			'.block',
 			(target, index) => {
 				const next = rules.rows[target.dataset.list].actions;
-				if (next !== list && next.length >= LIMIT) return;
+				if (next !== list && next.length >= actionLimit) return;
 				next.splice(index, 0, list.splice(i, 1)[0]);
 				change();
 			},
@@ -658,7 +641,7 @@ function buildActions(branch, box, header) {
 	add.className = 'add';
 	add.textContent = '+ Action';
 	add.setAttribute('aria-label', 'Add action to ' + rules.rows[branch].color);
-	add.disabled = list.length >= LIMIT;
+	add.disabled = list.length >= actionLimit;
 	add.onclick = () => editAction(add, branch, list.length);
 	header.insertBefore(add, header.lastElementChild);
 }
@@ -754,16 +737,6 @@ $('more').onclick = () => {
 	change();
 	$('program').scrollTop = $('program').scrollHeight;
 };
-function sixColors() {
-	return presetRows({
-		white: ['R', 'red', 'M'],
-		red: ['R', 'yellow', 'M'],
-		yellow: ['L', 'blue', 'M'],
-		blue: ['R', 'green', 'M'],
-		green: ['L', 'black', 'M'],
-		black: ['L', 'white', 'M'],
-	});
-}
 function loadProgram(value) {
 	$('program').scrollTop = 0;
 	page = 0;
@@ -822,7 +795,7 @@ function clampLimit(value) {
 function setLimit(value) {
 	maxSteps = clampLimit(value);
 	limit.value = formatLimit(maxSteps);
-	limit.title = maxSteps === ceiling ? 'Max' : fmt(maxSteps) + ' steps (e.g. 20K, 10M, 10B)';
+	limit.title = maxSteps === ceiling ? 'Max' : fmt(maxSteps) + (maxSteps === 1 ? ' step' : ' steps') + ' (e.g. 20K, 10M, 10B)';
 	limit.setAttribute('aria-valuenow', maxSteps);
 	if (world.n >= maxSteps) {
 		stop();
@@ -901,16 +874,42 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('resize', render);
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw()).observe($('viewport'));
-buildProgram();
-mapEditor({
-	choice,
-	widthOptions: cellOptions(4),
-	colorChoice,
-	names,
-	inks,
-	onChange(next) {
-		tile = next;
-		background = tileFill(ctx, tile, inks);
-		reset();
-	},
-});
+function initialize() {
+	const initial = setupSharing({
+		snapshot: () => ({
+			map, rows: rules.rows, speed: $('speed').value, limit: maxSteps,
+		}),
+		steps: () => world.n,
+		updateSaveMap,
+		exportPNG: () => patternPNG(world, tile, inks),
+	});
+	const map = initial?.map ?? blankMap();
+	if (initial) {
+		rules = new RuleBook(initial.rows);
+		setSpeed(initial.speed);
+	}
+	buildProgram();
+	mapEditor({
+		map, choice, widthOptions: cellOptions(4), colorChoice, names, inks,
+		onChange(next) {
+			tile = next;
+			background = tileFill(ctx, tile, inks);
+			reset();
+		},
+	});
+	if (initial) {
+		setLimit(initial.limit);
+		const code = new URLSearchParams(location.search).get('c');
+		const example = [...document.querySelectorAll('.challenge a')].find(link =>
+			new URL(link.href).searchParams.get('c') === code);
+		document.querySelector('[data-copy="guess"]').hidden = true;
+		if (example) {
+			const prompt = $('challenge-prompt');
+			prompt.textContent = example.closest('.challenge').querySelector('p').textContent;
+			prompt.hidden = false;
+		} else {
+			document.querySelector('[data-copy="sharedIntro"]').hidden = false;
+		}
+	}
+}
+initialize();

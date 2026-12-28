@@ -1,0 +1,49 @@
+import { tileFill } from './map.js';
+
+export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
+	ctx.imageSmoothingEnabled = false;
+	background.setTransform(new DOMMatrix([s, 0, 0, s, ox, oy]));
+	ctx.fillStyle = background;
+	ctx.fillRect(0, 0, W, H);
+	if (grid && s >= 4) {
+		ctx.strokeStyle = s >= 12 ? '#bbc9c2aa' : '#bbc9c252';
+		ctx.lineWidth = 0.65;
+		ctx.beginPath();
+		for (let x = ox + Math.ceil(-ox / s) * s; x <= W; x += s) {
+			ctx.moveTo(x, 0);
+			ctx.lineTo(x, H);
+		}
+		for (let y = oy + Math.ceil(-oy / s) * s; y <= H; y += s) {
+			ctx.moveTo(0, y);
+			ctx.lineTo(W, y);
+		}
+		ctx.stroke();
+	}
+	const size = grid ? s + (s < 3 ? 0.15 : 0) : Math.max(1, s);
+	for (const { x, y, color } of world.cells.values()) {
+		ctx.fillStyle = inks[color];
+		const px = ox + x * s,
+			py = oy + y * s;
+		if (px + s < 0 || px > W || py + s < 0 || py > H) continue;
+		ctx.fillRect(px, py, size, size);
+	}
+}
+
+// Bound memory even when the trail spans millions of cells. Use whole pixels
+// per cell when possible, and show the complete trail regardless of pan/zoom.
+export function patternPNG(world, tile, inks) {
+	const cols = Math.max(9, world.maxX - world.minX + 7);
+	const rows = Math.max(9, world.maxY - world.minY + 7);
+	const fit = 2048 / Math.max(cols, rows);
+	const scale = fit >= 1 ? Math.floor(fit) : fit;
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.ceil(cols * scale);
+	canvas.height = Math.ceil(rows * scale);
+	const ctx = canvas.getContext('2d');
+	const ox = Math.round((cols - world.minX - world.maxX - 1) * scale / 2);
+	const oy = Math.round((rows - world.minY - world.maxY - 1) * scale / 2);
+	drawMap(ctx, world, inks, tileFill(ctx, tile, inks), canvas.width, canvas.height, ox, oy, scale, false);
+	return new Promise((resolve, reject) => {
+		canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
+	});
+}
