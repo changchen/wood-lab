@@ -2,8 +2,11 @@ import { tileFill } from './map.js';
 
 export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 	ctx.imageSmoothingEnabled = false;
-	background.setTransform(new DOMMatrix([s, 0, 0, s, ox, oy]));
-	ctx.fillStyle = background;
+	if (background.pattern) {
+		const scale = s / background.pixels;
+		background.pattern.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+	}
+	ctx.fillStyle = background.pattern ?? background.color;
 	ctx.fillRect(0, 0, W, H);
 	if (grid && s >= 4) {
 		ctx.strokeStyle = s >= 12 ? '#bbc9c2aa' : '#bbc9c252';
@@ -42,7 +45,8 @@ export function patternPNG(world, tile, inks) {
 	const ctx = canvas.getContext('2d');
 	const ox = Math.round((cols - world.minX - world.maxX - 1) * scale / 2);
 	const oy = Math.round((rows - world.minY - world.maxY - 1) * scale / 2);
-	drawMap(ctx, world, inks, tileFill(ctx, tile, inks), canvas.width, canvas.height, ox, oy, scale, false);
+	const background = tileFill(ctx, tile, inks, Math.ceil(scale));
+	drawMap(ctx, world, inks, background, canvas.width, canvas.height, ox, oy, scale, false);
 	return new Promise((resolve, reject) => {
 		canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
 	});

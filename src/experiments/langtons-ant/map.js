@@ -102,17 +102,19 @@ export function mapEditor({ map, names, inks, choice, widthOptions, colorChoice,
 	update();
 }
 
-// One pixel per cell. The repeating fill is anchored to the world origin, not the screen.
-export function tileFill(ctx, tile, inks) {
+// Safari smooths enlarged canvas patterns even with image smoothing disabled.
+// Cover the default 52px cells at 2x density, with at most a 1024px tile.
+export function tileFill(ctx, tile, inks, pixels = 128) {
+	if (tile.length === 1 && tile[0].length === 1) return { color: inks[tile[0][0]] };
 	const image = document.createElement('canvas');
-	image.width = tile[0].length;
-	image.height = tile.length;
+	image.width = tile[0].length * pixels;
+	image.height = tile.length * pixels;
 	const pen = image.getContext('2d');
 	tile.forEach((row, y) =>
 		row.forEach((color, x) => {
 			pen.fillStyle = inks[color];
-			pen.fillRect(x, y, 1, 1);
+			pen.fillRect(x * pixels, y * pixels, pixels, pixels);
 		}),
 	);
-	return ctx.createPattern(image, 'repeat');
+	return { pattern: ctx.createPattern(image, 'repeat'), pixels };
 }
