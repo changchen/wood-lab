@@ -1,4 +1,4 @@
-import { classic, sixColors } from './programs.js';
+import { checkerDirection, classic, sixColors } from './programs.js';
 import { RuleBook } from './rules.js';
 import { initialColor, mapEditor, tileFill } from './map.js';
 import { dragHandle } from './drag.js';
@@ -63,15 +63,18 @@ let rules = new RuleBook(classic()),
 	carry = 0,
 	activeBranch = null;
 function fresh() {
-	return { visits: Object.fromEntries(colors.map(c => [c, 0])), x: 0, y: 0, d: 0, n: 0, cells: new Map(), minX: 0, maxX: 0, minY: 0, maxY: 0 };
+	return { visits: Object.fromEntries(colors.map(c => [c, 0])), x: 0, y: 0, d: 0, n: 0,
+		cells: new Map(), staircase: checkerDirection(tile, rules.rows), minX: 0, maxX: 0, minY: 0, maxY: 0 };
 }
 function key(x, y) {
 	return x + ',' + y;
 }
 function color(w) {
+	if (w.staircase) return initialColor(tile, w.x, w.y);
 	return w.cells.get(key(w.x, w.y))?.color ?? initialColor(tile, w.x, w.y);
 }
 function paint(w, c) {
+	if (w.staircase) return;
 	const k = key(w.x, w.y);
 	if (c === initialColor(tile, w.x, w.y)) w.cells.delete(k);
 	else w.cells.set(k, { x: w.x, y: w.y, color: c });
@@ -143,8 +146,7 @@ async function runMax() {
 	let paintedAt = sampledAt;
 	measuredRate = 0;
 	while (fastRun === run) {
-		if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
-		else await new Promise(resolve => setTimeout(resolve, 0));
+		await new Promise(resolve => setTimeout(resolve, 0));
 		if (fastRun !== run) return;
 		const deadline = performance.now() + 6;
 		do {
@@ -342,7 +344,7 @@ function render() {
 	updateSaveMap();
 	draw();
 	$('count').textContent = fmt(world.n);
-	$('changedCount').textContent = fmt(world.cells.size);
+	$('changedCount').textContent = fmt(world.staircase ? world.n : world.cells.size);
 	$('rate').textContent = !playing ? '—' : fastRun
 		? (measuredRate ? compactRate.format(measuredRate) : '…')
 		: fmt(Math.round(getRate()));

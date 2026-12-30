@@ -116,5 +116,10 @@ export function tileFill(ctx, tile, inks, pixels = 128) {
 			pen.fillRect(x * pixels, y * pixels, pixels, pixels);
 		}),
 	);
-	return { pattern: ctx.createPattern(image, 'repeat'), pixels };
+	// Below one pixel per cell a repeating texture aliases and can be very
+	// expensive to tile. Cache the mean color for that overview instead.
+	const rgb = tile.flat().map(color => parseInt(inks[color].slice(1), 16));
+	const mean = [16, 8, 0].map(shift =>
+		Math.round(rgb.reduce((sum, value) => sum + ((value >> shift) & 255), 0) / rgb.length));
+	return { pattern: ctx.createPattern(image, 'repeat'), pixels, color: 'rgb(' + mean.join(',') + ')' };
 }

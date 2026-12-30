@@ -2,7 +2,7 @@ import { tileFill } from './map.js';
 
 export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 	ctx.imageSmoothingEnabled = false;
-	if (background.pattern) {
+	if (background.pattern && s >= 1) {
 		// Safari can reuse a previous transform when the same pattern stays bound.
 		// Move the canvas instead, then restore viewport coordinates for overlays.
 		const scale = s / background.pixels;
@@ -29,6 +29,10 @@ export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 		}
 		ctx.stroke();
 	}
+	if (world.staircase) {
+		drawStaircase(ctx, world, inks, H, ox, oy, s);
+		return;
+	}
 	const size = grid ? s + (s < 3 ? 0.15 : 0) : Math.max(1, s);
 	for (const { x, y, color } of world.cells.values()) {
 		ctx.fillStyle = inks[color];
@@ -36,6 +40,33 @@ export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 			py = oy + y * s;
 		if (px + s < 0 || px > W || py + s < 0 || py > H) continue;
 		ctx.fillRect(px, py, size, size);
+	}
+}
+
+// The classic checkerboard trail has two changed cells per row. Clip by
+// visible row even when inspecting a small part of a very long trail.
+function drawStaircase(ctx, world, inks, H, ox, oy, s) {
+	const { n, staircase: dx } = world;
+	if (!n) return;
+	if (s < 1) {
+		ctx.strokeStyle = inks.black;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(ox + s / 2, oy + s / 2);
+		ctx.lineTo(ox + (world.x + 0.5) * s, oy + (world.y + 0.5) * s);
+		ctx.stroke();
+		return;
+	}
+	const first = Math.max(0, Math.floor((oy - H) / s));
+	const end = Math.min(Math.ceil(n / 2), Math.ceil(oy / s) + 1);
+	for (let row = first; row < end; row++) {
+		const y = oy - row * s;
+		ctx.fillStyle = dx === 1 ? inks.black : inks.white;
+		ctx.fillRect(ox + dx * row * s, y, s, s);
+		if (row * 2 + 1 < n) {
+			ctx.fillStyle = dx === 1 ? inks.white : inks.black;
+			ctx.fillRect(ox + dx * (row + 1) * s, y, s, s);
+		}
 	}
 }
 

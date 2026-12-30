@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { checkerDirection, classic, sixColors } from '../src/experiments/langtons-ant/programs.js';
+import { drawMap } from '../src/experiments/langtons-ant/drawing.js';
 import {
 	blankMap, readShare, shareCode, shareURL,
 } from '../src/experiments/langtons-ant/config.js';
@@ -69,4 +71,64 @@ test('invalid and oversized links are rejected without running the simulation', 
 		assert.throws(() => readShare(code), code.slice(0, 40));
 	}
 	assert.equal(shareURL(url, { ...setup, rows: Array(1000).fill(rows[0]) }, 1), null);
+});
+
+test('only the unit checkerboard with classic rules uses the compact trail', () => {
+	const check = makeTile('check', 'white', 'black', 1);
+	assert.equal(checkerDirection(check, classic()), 1);
+	assert.equal(checkerDirection(makeTile('check', 'black', 'white', 1), classic()), -1);
+	for (const pattern of ['solid', 'rows', 'columns', 'check']) {
+		assert.equal(checkerDirection(makeTile(pattern, 'white', 'black', pattern === 'check' ? 2 : 1), classic()), 0);
+	}
+	const jump = classic();
+	jump[0].actions[2] = 'M2';
+	assert.equal(checkerDirection(check, jump), 0);
+	assert.equal(checkerDirection(check, sixColors()), 0);
+});
+
+test('compact checkerboard paints exactly the cells visited by the classic ant', () => {
+	for (const [base, accent] of [['white', 'black'], ['black', 'white']]) {
+		const tile = makeTile('check', base, accent, 1);
+		const staircase = checkerDirection(tile, classic());
+		const expected = [];
+		let x = 0, y = 0, dx = 0, dy = -1;
+		for (let n = 0; n < 32; n++) {
+			const actual = [];
+			const ctx = { fillRect(px, py) { actual.push([px / 8 - 16, py / 8 - 16, this.fillStyle]); } };
+			drawMap(ctx, { staircase, n, x, y }, { black: 'black', white: 'white' },
+				{ color: 'background' }, 264, 264, 128, 128, 8, false);
+			assert.deepEqual(actual.slice(1), expected);
+			const white = initialColor(tile, x, y) === 'white';
+			expected.push([x, y, white ? 'black' : 'white']);
+			[dx, dy] = white ? [-dy, dx] : [dy, -dx];
+			x += dx;
+			y += dy;
+		}
+	}
+});
+
+test('a long checkerboard trail needs no subpixel tiling or per-step drawing', () => {
+	const calls = [];
+	const ctx = {
+		fillRect() { calls.push(this.fillStyle); },
+		beginPath() {}, moveTo() {}, lineTo() {}, stroke() { calls.push('line'); },
+	};
+	const world = { staircase: 1, n: 20_000_000, x: 10_000_000, y: -10_000_000 };
+	drawMap(ctx, world, { black: 'black' }, { pattern: {}, color: 'mean' }, 500, 500, 0, 500, 0.00005, true);
+	assert.deepEqual(calls, ['mean', 'line']);
+});
+
+test('zooming back into a long checkerboard trail restores the visible cells', () => {
+	const cells = [];
+	const ctx = {
+		fillRect(x, y) {
+			if (y >= 0 && y < 16) cells.push([x, y, this.fillStyle]);
+		},
+	};
+	const world = { staircase: 1, n: 20_000_000, x: 10_000_000, y: -10_000_000 };
+	drawMap(ctx, world, { black: 'black', white: 'white' }, { color: 'mean' },
+		32, 16, -40_000_000, 40_000_008, 8, false);
+	assert.deepEqual(cells, [
+		[0, 0, 'mean'], [0, 8, 'black'], [8, 8, 'white'], [8, 0, 'black'], [16, 0, 'white'],
+	]);
 });
