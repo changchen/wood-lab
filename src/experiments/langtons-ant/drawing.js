@@ -3,11 +3,18 @@ import { tileFill } from './map.js';
 export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 	ctx.imageSmoothingEnabled = false;
 	if (background.pattern) {
+		// Safari can reuse a previous transform when the same pattern stays bound.
+		// Move the canvas instead, then restore viewport coordinates for overlays.
 		const scale = s / background.pixels;
-		background.pattern.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+		ctx.save();
+		ctx.transform(scale, 0, 0, scale, ox, oy);
+		ctx.fillStyle = background.pattern;
+		ctx.fillRect(-ox / scale, -oy / scale, W / scale, H / scale);
+		ctx.restore();
+	} else {
+		ctx.fillStyle = background.color;
+		ctx.fillRect(0, 0, W, H);
 	}
-	ctx.fillStyle = background.pattern ?? background.color;
-	ctx.fillRect(0, 0, W, H);
 	if (grid && s >= 4) {
 		ctx.strokeStyle = s >= 12 ? '#bbc9c2aa' : '#bbc9c252';
 		ctx.lineWidth = 0.65;
