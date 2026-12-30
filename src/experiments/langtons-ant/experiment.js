@@ -835,11 +835,7 @@ function syncFullscreen() {
 	fullscreen.title = expanded ? 'Exit fullscreen' : 'Enter fullscreen';
 	fullscreen.setAttribute('aria-label', fullscreen.title);
 	if (!expanded) {
-		if (previousScroll === null) {
-			$('experiment').scrollIntoView({ behavior: 'instant' });
-		} else {
-			window.scrollTo(0, previousScroll);
-		}
+		window.scrollTo(0, previousScroll);
 		fullscreen.focus({ preventScroll: true });
 	}
 	draw();
@@ -848,11 +844,6 @@ function syncFullscreen() {
 function exitWindow() {
 	labWindow.classList.remove('fill-window');
 	syncFullscreen();
-	const url = new URL(location.href);
-	if (url.searchParams.get('view') === 'lab') {
-		url.searchParams.delete('view');
-		history.replaceState(history.state, '', url);
-	}
 }
 
 fullscreen.onclick = async () => {
@@ -867,12 +858,9 @@ fullscreen.onclick = async () => {
 			// Embedded browsers may disallow native fullscreen.
 		}
 	}
-	fillWindow();
-};
-function fillWindow() {
 	labWindow.classList.add('fill-window');
 	syncFullscreen();
-}
+};
 document.addEventListener('fullscreenchange', syncFullscreen);
 document.addEventListener('keydown', (event) => {
 	if (event.key === 'Escape' && !event.defaultPrevented && labWindow.classList.contains('fill-window')
@@ -925,8 +913,3 @@ function initialize() {
 	}
 }
 initialize();
-// Direct links can fill the browser viewport without a fullscreen gesture.
-if (new URLSearchParams(location.search).get('view') === 'lab') {
-	previousScroll = null;
-	fillWindow();
-}
