@@ -13,7 +13,35 @@ This site is configured for GitHub Pages at:
 
 https://changchen.github.io/wood-lab/
 
-Pushes to `main` run the GitHub Actions deployment workflow.
+Pushes to `main` run the experiment tests before building and deploying the site.
+
+## Reproduce a Langton’s Ant run
+
+The page and Node use the same simulation. From the repository root, pass the
+value of a shared link's `c` parameter to `readShare`. This example runs the
+classic ant on white paper.
+
+```js
+import { readShare } from './src/experiments/langtons-ant/config.js';
+import { Simulation } from './src/experiments/langtons-ant/simulation.js';
+
+const world = new Simulation(readShare('1.0.0049-1139.auto.20000'));
+const reason = world.advance(20000);
+console.log(reason, world.n, world.x, world.y, world.changed);
+// limit 20000 -210 184 1872
+```
+
+`advance(n)` runs at most n additional steps. It returns `null` when the batch
+ends with more work possible, or `limit`, `missing`, `empty`, or `resource`.
+Use `world.colorAt(x, y)` to inspect any cell, including compact checkerboard
+trails. Positive y points down. Directions 0 through 3 are up, right, down, left.
+
+The ordinary grid pauses after a whole step reaches 32,768 occupied 32×32
+blocks or 2,000,000 stored changes. These are application budgets, independent
+of the requested step limit. The compact checkerboard stores no individual
+changes. For batch comparisons, record the actual step count and stop reason.
+The shared link replays to the current step if the ant has moved, or to the
+configured limit if copied at step zero.
 
 ## Edit the Langton’s Ant page locally
 
@@ -55,6 +83,7 @@ All commands are run from the root of the project:
 | Command                   | Action                                           |
 | :------------------------ | :----------------------------------------------- |
 | `npm install`             | Installs dependencies                            |
+| `npm test`                | Checks simulation, playback, drawing and sharing |
 | `npm run dev`             | Starts local dev server at `localhost:4321`      |
 | `npm run edit`            | Starts the local text editor on `127.0.0.1:4324` |
 | `npm run build`           | Builds your production site to `./dist/`         |

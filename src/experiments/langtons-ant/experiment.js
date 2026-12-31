@@ -1,12 +1,14 @@
-import { checkerDirection, classic, sixColors } from './programs.js';
+import { classic, sixColors } from './programs.js';
 import { RuleBook } from './rules.js';
-import { initialColor, mapEditor, tileFill } from './map.js';
+import { mapEditor, tileFill } from './map.js';
 import { dragHandle } from './drag.js';
 import { actionLimit, blankMap, colors, speeds } from './config.js';
 import { drawMap, patternPNG } from './drawing.js';
 import { setupSharing } from './sharing.js';
+import { Simulation, isMove, distance } from './simulation.js';
+import { Playback } from './playback.js';
 
-let tile, background;
+let map, background;
 const $ = (id) => document.getElementById(id),
 	fmt = (n) => n.toLocaleString('en-US');
 const ACTIONS = {
@@ -33,177 +35,32 @@ const inks = {
 	green: '#26a56d',
 };
 for (const c of colors) ACTIONS[c] = 'Paint ' + c;
-// A move without a suffix travels one square.
-function isMove(a) {
-	return a[0] === 'M' || a[0] === 'B';
-}
-function distance(a) {
-	return Number(a.slice(1)) || 1;
-}
 function describeAction(a) {
 	return isMove(a) ? ACTIONS[a[0]] + ' ' + distance(a) + (distance(a) === 1 ? ' cell' : ' cells') : ACTIONS[a];
 }
-const dirs = [
-	[0, -1],
-	[1, 0],
-	[0, 1],
-	[-1, 0],
-];
 const limit = $('limit');
 const ceiling = Number(limit.getAttribute('aria-valuemax'));
 let maxSteps = Number(limit.getAttribute('aria-valuenow'));
 let customRules;
 const pageSize = 24;
 let page = 0;
-let rules = new RuleBook(classic()),
-	world,
-	playing = false,
-	frame = 0,
-	lastTime = 0,
-	carry = 0,
-	activeBranch = null;
-function fresh() {
-	return { visits: Object.fromEntries(colors.map(c => [c, 0])), x: 0, y: 0, d: 0, n: 0,
-		cells: new Map(), staircase: checkerDirection(tile, rules.rows), minX: 0, maxX: 0, minY: 0, maxY: 0 };
-}
-function key(x, y) {
-	return x + ',' + y;
-}
-function color(w) {
-	if (w.staircase) return initialColor(tile, w.x, w.y);
-	return w.cells.get(key(w.x, w.y))?.color ?? initialColor(tile, w.x, w.y);
-}
-function paint(w, c) {
-	if (w.staircase) return;
-	const k = key(w.x, w.y);
-	if (c === initialColor(tile, w.x, w.y)) w.cells.delete(k);
-	else w.cells.set(k, { x: w.x, y: w.y, color: c });
-}
-function touch(w) {
-	w.minX = Math.min(w.minX, w.x);
-	w.maxX = Math.max(w.maxX, w.x);
-	w.minY = Math.min(w.minY, w.y);
-	w.maxY = Math.max(w.maxY, w.y);
-}
-function action(w, a) {
-	if (a === 'R') w.d = (w.d + 1) % 4;
-	else if (a === 'L') w.d = (w.d + 3) % 4;
-	else if (a === 'U') w.d = (w.d + 2) % 4;
-	else if (colors.includes(a)) paint(w, a);
-	else if (isMove(a)) {
-		const s = (a[0] === 'M' ? 1 : -1) * distance(a);
-		w.x += s * dirs[w.d][0];
-		w.y += s * dirs[w.d][1];
-		touch(w);
-	}
-}
-function nextRule() {
-	return rules.rows[rules.next(color(world), world.visits)];
-}
-function execute(n) {
-	const batch = Math.min(n, maxSteps - world.n);
-	for (let i = 0; i < batch; i++) {
-		const c = color(world);
-		const index = rules.next(c, world.visits);
-		const rule = rules.rows[index];
-		if (!rule?.actions.length) break;
-		for (const a of rule.actions) action(world, a);
-		world.visits[c] = (world.visits[c] + 1) % rules.byColor.get(c).length;
-		world.n++;
-		activeBranch = index;
-	}
-	if (world.n >= maxSteps || !nextRule()?.actions.length) stop();
-}
-const autoMaxAt = 50_000;
-function useMax() {
-	const speed = $('speed').value;
-	return speed === 'max' || (speed === 'auto' && world.n >= autoMaxAt);
-}
-function getRate() {
-	let v = $('speed').value;
-	if (v !== 'auto') return Number(v);
-	const n = world.n,
-		span = Math.max(world.maxX - world.minX, world.maxY - world.minY);
-	if (n < 12) return 2;
-	if (n < 50) return 7;
-	if (n < 200) return 25;
-	if (n < 1000) return Math.max(85, span * 4);
-	if (n < 5000) return Math.max(350, span * 8);
-	const base = Math.min(1800, Math.max(800, span * 16));
-	// Keep the first highway visible before accelerating toward Max.
-	const progress = Math.max(0, (n - 12_000) / (autoMaxAt - 12_000));
-	return base + (20_000 - base) * progress;
-}
-let fastRun;
-let measuredRate = 0;
+let rules = new RuleBook(classic()), world;
+const playback = new Playback(render, revealActiveRule);
 const compactRate = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-async function runMax() {
-	// Queue work independently of repaint timing, yielding between short batches.
-	const run = Symbol();
-	fastRun = run;
-	let sampledAt = performance.now(), sampledSteps = world.n;
-	let paintedAt = sampledAt;
-	measuredRate = 0;
-	while (fastRun === run) {
-		await new Promise(resolve => setTimeout(resolve, 0));
-		if (fastRun !== run) return;
-		const deadline = performance.now() + 6;
-		do {
-			execute(256);
-		} while (playing && performance.now() < deadline);
-		const now = performance.now();
-		if (now - sampledAt >= 250) {
-			measuredRate = Math.round((world.n - sampledSteps) * 1000 / (now - sampledAt));
-			sampledAt = now;
-			sampledSteps = world.n;
-		}
-		if (!playing || now - paintedAt >= 100) {
-			render();
-			paintedAt = performance.now();
-		}
-		if (!playing) revealActiveRule();
-	}
-}
-function stop() {
-	playing = false;
-	cancelAnimationFrame(frame);
-	fastRun = undefined;
-}
 function start() {
-	if (world.n >= maxSteps || !nextRule()?.actions.length) return;
-	playing = true;
-	lastTime = performance.now();
-	carry = 0;
-	if (useMax()) runMax();
-	else frame = requestAnimationFrame(loop);
-	render();
+	playback.start(world, $('speed').value);
 }
-function loop(t) {
-	if (!playing) return;
-	const dt = Math.min(0.12, (t - lastTime) / 1000);
-	lastTime = t;
-	carry += dt * getRate();
-	// The 120 ms time cap bounds each frame to 2,400 steps at 20,000/s.
-	const n = Math.floor(carry);
-	if (n > 0) {
-		carry -= n;
-		execute(n);
-		render();
-		if (!playing) revealActiveRule();
-	}
-	if (playing && useMax()) runMax();
-	else if (playing) frame = requestAnimationFrame(loop);
-}
+
 let mapWarning = '';
 let patterned = false;
-function reset() {
-	stop();
+function reset(mapChanged = false) {
+	playback.stop();
 	manual = false;
 	drag = null;
-	world = fresh();
-	activeBranch = null;
-	const tileColors = new Set(tile.flat());
+	world = new Simulation({ map, rows: rules.rows, limit: maxSteps });
+	if (mapChanged) background = tileFill(ctx, world.tile, inks);
+	const tileColors = new Set(world.tile.flat());
 	patterned = tileColors.size > 1;
 	const missing = [...tileColors].filter((c) => !rules.byColor.has(c)).map((c) => names[c]);
 	mapWarning = missing.length ? 'The ant will stop on cells without a rule: ' + missing.join(', ') + '.' : '';
@@ -337,31 +194,31 @@ function draw() {
 }
 function updateSaveMap() {
 	const save = $('save-png');
-	const disabled = save.hasAttribute('aria-busy') || (!patterned && world.cells.size === 0);
+	const disabled = save.hasAttribute('aria-busy') || (!patterned && world.changed === 0);
 	if (save.disabled !== disabled) save.disabled = disabled;
 }
 function render() {
 	updateSaveMap();
 	draw();
 	$('count').textContent = fmt(world.n);
-	$('changedCount').textContent = fmt(world.staircase ? world.n : world.cells.size);
-	$('rate').textContent = !playing ? '—' : fastRun
-		? (measuredRate ? compactRate.format(measuredRate) : '…')
-		: fmt(Math.round(getRate()));
-	let message = '';
-	const reached = world.n >= maxSteps;
-	const current = color(world);
-	const rule = nextRule();
-	const blocked = !rule?.actions.length;
+	$('changedCount').textContent = fmt(world.changed);
+	$('rate').textContent = !playback.playing ? '—'
+		: !playback.rate ? '…' : playback.rate > 20000 ? compactRate.format(playback.rate) : fmt(playback.rate);
+	const reason = world.reason;
+	const current = world.colorAt(world.x, world.y);
+	const blocked = reason === 'missing' || reason === 'empty';
 	const warning = blocked
-		? names[current] + (rule ? ' rule is empty. Add an action.' : ' has no rule. Add one to continue.')
+		? names[current] + (reason === 'empty' ? ' rule is empty. Add an action.' : ' has no rule. Add one to continue.')
 		: mapWarning;
 	const notice = $('missing');
 	if (notice.textContent !== warning) {
 		notice.hidden = !warning;
 		notice.textContent = warning;
 	}
-	if (reached && !blocked) {
+	let message = '';
+	if (reason === 'resource') {
+		message = 'Paused to protect device memory. Save the map or copy the setup before resetting.';
+	} else if (reason === 'limit') {
 		message =
 			`Completed ${fmt(world.n)} ${world.n === 1 ? 'step' : 'steps'}. ` +
 			(world.n >= ceiling
@@ -369,11 +226,11 @@ function render() {
 				: 'Raise the limit to continue or reset to start again.');
 	}
 	if ($('status').textContent !== message) $('status').textContent = message;
-	$('play').textContent = playing ? 'Pause' : world.n ? 'Continue' : 'Run';
-	$('play').disabled = $('step').disabled = $('stride').disabled = reached || blocked;
+	$('play').textContent = playback.playing ? 'Pause' : world.n ? 'Continue' : 'Run';
+	$('play').disabled = $('step').disabled = $('stride').disabled = !!reason;
 	document
 		.querySelectorAll('[data-branch]')
-		.forEach((e) => e.classList.toggle('active', Number(e.dataset.branch) === activeBranch));
+		.forEach((e) => e.classList.toggle('active', Number(e.dataset.branch) === world.activeBranch));
 }
 function change() {
 	if (picker.matches(':popover-open')) picker.hidePopover();
@@ -577,8 +434,7 @@ const setProgram = choice($('preset'), 'Program', {
 const speedLabels = Object.fromEntries(speeds.map(value =>
 	[value, value === 'auto' ? 'Auto' : value === 'max' ? 'Max' : fmt(Number(value)) + ' /s']));
 const setSpeed = choice($('speed'), 'Speed', speedLabels, 'auto', () => {
-	if (playing) {
-		stop();
+	if (playback.playing) {
 		start();
 	} else render();
 }, { order: speeds });
@@ -681,7 +537,7 @@ function buildProgram() {
 		const box = document.createElement('div');
 		box.className = 'branch';
 		box.dataset.branch = branch;
-		box.classList.toggle('active', branch === activeBranch);
+		box.classList.toggle('active', branch === world?.activeBranch);
 		const h = document.createElement('div');
 		h.className = 'branchhead';
 		const handle = dragHandle(box, color + ' rule', '.branch', (_, index) => {
@@ -713,11 +569,11 @@ function buildProgram() {
 	}
 }
 function revealActiveRule() {
-	if (activeBranch === null) return;
-	const activePage = Math.floor(activeBranch / pageSize);
+	if (world.activeBranch === null) return;
+	const activePage = Math.floor(world.activeBranch / pageSize);
 	if (page !== activePage) showPage(activePage);
 	const program = $('program');
-	const row = $('conditions').children[activeBranch % pageSize].getBoundingClientRect();
+	const row = $('conditions').children[world.activeBranch % pageSize].getBoundingClientRect();
 	const top = program.querySelector('.loophead').getBoundingClientRect().bottom;
 	const bottom = program.getBoundingClientRect().bottom - 4;
 	if (row.top < top) program.scrollTop += Math.floor(row.top - top);
@@ -732,7 +588,7 @@ $('prev-page').onclick = () => showPage(page - 1);
 $('next-page').onclick = () => showPage(page + 1);
 $('page').onchange = () => showPage(Math.trunc(Number($('page').value)) - 1);
 $('more').onclick = () => {
-	const c = [...tile.flat(), ...colors].find(c => !rules.byColor.has(c)) ||
+	const c = [...world.tile.flat(), ...colors].find(c => !rules.byColor.has(c)) ||
 		colors[rules.rows.length % colors.length];
 	rules.append({ color: c, actions: ['R', c === 'white' ? 'black' : 'white', 'M'] });
 	page = Math.floor((rules.rows.length - 1) / pageSize);
@@ -746,8 +602,8 @@ function loadProgram(value) {
 	change();
 }
 $('play').onclick = () => {
-	if (playing) {
-		stop();
+	if (playback.playing) {
+		playback.stop();
 		render();
 		revealActiveRule();
 	} else start();
@@ -761,12 +617,12 @@ stride.onclick = () => {
 	stride.setAttribute('aria-label', stride.title);
 };
 $('step').onclick = () => {
-	stop();
-	execute(Number(stride.value));
+	playback.stop();
+	world.advance(Number(stride.value));
 	render();
 	revealActiveRule();
 };
-$('reset').onclick = reset;
+$('reset').onclick = () => reset();
 const limitUnits = { B: 1_000_000_000, M: 1_000_000, K: 1_000 };
 function formatLimit(value) {
 	if (value === ceiling) return 'Max';
@@ -796,11 +652,12 @@ function clampLimit(value) {
 }
 function setLimit(value) {
 	maxSteps = clampLimit(value);
+	world.limit = maxSteps;
 	limit.value = formatLimit(maxSteps);
 	limit.title = maxSteps === ceiling ? 'Max' : fmt(maxSteps) + (maxSteps === 1 ? ' step' : ' steps') + ' (e.g. 20K, 10M, 10B)';
 	limit.setAttribute('aria-valuenow', maxSteps);
 	if (world.n >= maxSteps) {
-		stop();
+		playback.stop();
 		revealActiveRule();
 	}
 	render();
@@ -869,8 +726,8 @@ document.addEventListener('keydown', (event) => {
 		&& !labWindow.querySelector(':popover-open')) exitWindow();
 });
 document.addEventListener('visibilitychange', () => {
-	if (document.hidden && playing) {
-		stop();
+	if (document.hidden && playback.playing) {
+		playback.stop('hidden');
 		render();
 	}
 });
@@ -883,9 +740,9 @@ function initialize() {
 		}),
 		steps: () => world.n,
 		updateSaveMap,
-		exportPNG: () => patternPNG(world, tile, inks),
+		exportPNG: () => patternPNG(world, world.tile, inks),
 	});
-	const map = initial?.map ?? blankMap();
+	map = initial?.map ?? blankMap();
 	if (initial) {
 		rules = new RuleBook(initial.rows);
 		setSpeed(initial.speed);
@@ -893,10 +750,8 @@ function initialize() {
 	buildProgram();
 	mapEditor({
 		map, choice, widthOptions: cellOptions(4), colorChoice, names, inks,
-		onChange(next) {
-			tile = next;
-			background = tileFill(ctx, tile, inks);
-			reset();
+		onChange() {
+			reset(true);
 		},
 	});
 	if (initial) {

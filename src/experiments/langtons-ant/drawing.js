@@ -1,4 +1,5 @@
 import { tileFill } from './map.js';
+import { colors } from './config.js';
 
 export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 	ctx.imageSmoothingEnabled = false;
@@ -33,14 +34,57 @@ export function drawMap(ctx, world, inks, background, W, H, ox, oy, s, grid) {
 		drawStaircase(ctx, world, inks, H, ox, oy, s);
 		return;
 	}
-	const size = grid ? s + (s < 3 ? 0.15 : 0) : Math.max(1, s);
-	for (const { x, y, color } of world.cells.values()) {
-		ctx.fillStyle = inks[color];
-		const px = ox + x * s,
-			py = oy + y * s;
-		if (px + s < 0 || px > W || py + s < 0 || py > H) continue;
-		ctx.fillRect(px, py, size, size);
+	if (!world.cells.size) return;
+	const bounds = [Math.floor(-ox / s), Math.floor(-oy / s),
+		Math.floor((W - ox) / s), Math.floor((H - oy) / s)];
+	if (s < 1 || (s < 4 && world.cells.size > 32768)) {
+		drawOverview(ctx, world.cells, inks, W, H, ox, oy, s, bounds);
+		return;
 	}
+	const size = grid && s < 3 ? s + 0.15 : s;
+	world.cells.forEach((x, y, value) => {
+		ctx.fillStyle = inks[colors[value - 1]];
+		ctx.fillRect(ox + x * s, oy + y * s, size, size);
+	}, ...bounds);
+}
+
+// Use one canvas upload instead of issuing a draw call for every tiny cell.
+// Reuse the viewport-sized buffer while the camera moves.
+const buffers = new WeakMap();
+function drawOverview(ctx, cells, inks, W, H, ox, oy, s, bounds) {
+	const width = Math.ceil(W), height = Math.ceil(H);
+	let buffer = buffers.get(ctx);
+	if (!buffer || buffer.width !== width || buffer.height !== height) {
+		const canvas = ctx.canvas.ownerDocument.createElement('canvas');
+		canvas.width = width;
+		canvas.height = height;
+		const pen = canvas.getContext('2d');
+		const image = pen.createImageData(width, height);
+		const palette = colors.map(c => {
+			const rgb = parseInt(inks[c].slice(1), 16);
+			return new Uint32Array(new Uint8Array([rgb >> 16, rgb >> 8, rgb, 255]).buffer)[0];
+		});
+		buffer = { width, height, pen, image, pixels: new Uint32Array(image.data.buffer), palette };
+		buffers.set(ctx, buffer);
+	}
+	const { pen, image, pixels, palette } = buffer;
+	pixels.fill(0);
+	cells.forEach((x, y, value) => {
+		const px = ox + x * s, py = oy + y * s;
+		const left = Math.floor(px), top = Math.floor(py);
+		const color = palette[value - 1];
+		if (s <= 1) {
+			if (left >= 0 && top >= 0 && left < width && top < height)
+				pixels[top * width + left] = color;
+			return;
+		}
+		const right = Math.min(width, Math.floor(px + s));
+		const bottom = Math.min(height, Math.floor(py + s));
+		for (let j = Math.max(0, top); j < bottom; j++)
+			for (let i = Math.max(0, left); i < right; i++) pixels[j * width + i] = color;
+	}, ...bounds);
+	pen.putImageData(image, 0, 0);
+	ctx.drawImage(pen.canvas, 0, 0);
 }
 
 // The classic checkerboard trail has two changed cells per row. Clip by

@@ -1,9 +1,10 @@
+import { Simulation } from '../src/experiments/langtons-ant/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkerDirection, classic, sixColors } from '../src/experiments/langtons-ant/programs.js';
 import { drawMap } from '../src/experiments/langtons-ant/drawing.js';
 import {
-	blankMap, readShare, shareCode, shareURL,
+	blankMap, colors, readShare, shareCode, shareURL,
 } from '../src/experiments/langtons-ant/config.js';
 import { makeTile, initialColor } from '../src/experiments/langtons-ant/map.js';
 import { RuleBook } from '../src/experiments/langtons-ant/rules.js';
@@ -131,4 +132,33 @@ test('zooming back into a long checkerboard trail restores the visible cells', (
 	assert.deepEqual(cells, [
 		[0, 0, 'mean'], [0, 8, 'black'], [8, 8, 'white'], [8, 0, 'black'], [16, 0, 'white'],
 	]);
+});
+
+test('overview clips the ordinary grid, uses a single upload and clears old pixels on pan', () => {
+	const world = new Simulation({
+		map: blankMap(), rows: [{ color: 'white', actions: ['black', 'R', 'M2', 'L'] }],
+	});
+	world.advance(100000);
+	const inks = Object.fromEntries(colors.map(c => [c, c === 'black' ? '#112233' : '#ffffff']));
+	let image, uploads = 0, allocations = 0;
+	const pen = {
+		createImageData(w, h) {
+			allocations++;
+			return { data: new Uint8ClampedArray(w * h * 4) };
+		},
+		putImageData(data) { image = data; },
+	};
+	const ctx = {
+		canvas: { ownerDocument: { createElement: () => ({ getContext: () => pen }) } },
+		fillRect() {}, drawImage() { uploads++; },
+	};
+	const draw = ox => drawMap(ctx, world, inks, { color: inks.white }, 4, 2, ox, 0, 0.5, true);
+	draw(0);
+	assert.deepEqual([...image.data.slice(0, 4)], [17, 34, 51, 255]);
+	assert.equal(image.data[15], 255);
+	draw(4);
+	assert.ok(image.data.every(v => v === 0));
+	assert.equal(allocations, 1);
+	assert.equal(uploads, 2);
+	assert.equal(world.changed, 100000);
 });

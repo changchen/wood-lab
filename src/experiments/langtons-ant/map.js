@@ -1,3 +1,7 @@
+export function tileFor({ pattern, base, accent, widths, custom }) {
+	return makeTile(pattern === 'default' ? 'solid' : pattern, base, accent, widths[pattern], custom);
+}
+
 // A finite tile defines the initial color even far outside the visible grid.
 export function makeTile(pattern, base, accent, width, custom) {
 	if (pattern === 'custom') return custom;
@@ -58,7 +62,7 @@ export function mapEditor({ map, names, inks, choice, widthOptions, colorChoice,
 		get('customMap').hidden = mode !== 'custom';
 		get('baseLabel').hidden = mode === 'custom';
 		get('accentLabel').hidden = get('widthLabel').hidden = mode === 'custom' || mode === 'solid';
-		onChange(makeTile(mode, base.value, accent.value, Number(band.value), custom));
+		onChange();
 	}
 	const setWidth = choice(band, 'Width', widthOptions, widths[map.pattern] ?? 1, (value) => {
 		widths[pattern.value] = Number(value);

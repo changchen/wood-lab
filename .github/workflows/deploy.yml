@@ -46,6 +46,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Check experiment results before building
+        run: npm test
+
       - name: Install, build, and upload site
         uses: withastro/action@v6
         env:
