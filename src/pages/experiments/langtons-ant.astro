@@ -45,6 +45,7 @@ const challenges = [
 			<span data-copy="story">{copy.story}</span>
 			<small><a href="https://gwern.net/doc/cs/cellular-automaton/1986-langton.pdf#page=15">兰顿原文（PDF）</a></small>
 		</p>
+		<p data-copy="rulePrompt">{copy.rulePrompt}</p>
 		<div class="rulecards">
 			<div class="rulecard">
 				<svg viewBox="0 0 90 80" aria-label="白格右转">
@@ -254,6 +255,7 @@ const challenges = [
 		<h2 id="discovery" data-copy="discoveryTitle">{copy.discoveryTitle}</h2>
 		<h3 data-copy="memoryTitle">{copy.memoryTitle}</h3>
 		<p data-copy="discovery">{copy.discovery}</p>
+		<p data-copy="fifthStep">{copy.fifthStep}</p>
 		<p data-copy="memory">{copy.memory}</p>
 		<p data-copy="feedback">{copy.feedback}</p>
 		<h3 data-copy="explanationTitle">{copy.explanationTitle}</h3>
@@ -268,6 +270,7 @@ const challenges = [
 	<section class="article">
 		<h2 id="challenges" data-copy="tryTitle">{copy.tryTitle}</h2>
 		<p data-copy="tryIntro">{copy.tryIntro}</p>
+		<p data-copy="tryCompare">{copy.tryCompare}</p>
 		<div class="challenges">
 			{challenges.map(({ key, map, rows, limit }) => (
 				<div class="challenge">
