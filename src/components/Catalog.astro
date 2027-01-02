@@ -19,9 +19,15 @@ const items = published.filter(({ data }) =>
 );
 const covers = import.meta.glob<AstroInstance>('../content/*/Cover.astro', { eager: true });
 const actions = { play: '打开实验', write: '阅读文章', make: '查看作品' };
+const description = section ? {
+	play: '在 Wood Lab 运行互动实验，改动规则，观察结果，分享你的发现。',
+	write: '阅读 Wood Lab 的文章，跟着实验探索现象背后的规律。',
+	make: '浏览 Wood Lab 的作品和制作记录。',
+}[section] : tag ? `浏览 Wood Lab 中与「${tagName(tag)}」有关的实验、文章与作品。`
+	: 'Wood Lab 的互动实验、文章与作品。动手改变实验条件，观察结果，探索背后的规律。';
 ---
 
-<Site lang="zh-CN" title={filter ? filter + ' · Wood Lab' : 'Wood Lab'} description="Wood Lab 的互动实验、文章与作品。">
+<Site lang="zh-CN" title={filter ? filter + ' · Wood Lab' : 'Wood Lab'} description={description} noindex={items.length === 0}>
 	<main>
 		<h1 lang="en"><a class="brand" href={home}>Wood Lab</a></h1>
 		<nav aria-label="内容类型" lang="en">

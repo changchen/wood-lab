@@ -5,6 +5,7 @@ import '../styles/article.css';
 
 interface Props {
 	title: string;
+	searchTitle?: string;
 	description: string;
 	series: string;
 	author?: string;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 const {
-	title, description, series, published, updated,
+	title, searchTitle = title, description, series, published, updated,
 	author = 'Chen Chang',
 	aiDisclosure = '与 AI 协作完成',
 } = Astro.props;
@@ -24,11 +25,11 @@ const displayDate = (date: string) => {
 };
 const articleUrl = new URL(Astro.url.pathname, Astro.site).href;
 const feedbackUrl = new URL('https://github.com/changchen/wood-lab/issues/new');
-feedbackUrl.searchParams.set('title', `[${title.split(' · Wood Lab')[0]}] `);
+feedbackUrl.searchParams.set('title', `[${title}] `);
 feedbackUrl.searchParams.set('body', `${articleUrl}\n\n`);
 ---
 
-<Site lang="zh-CN" title={title} description={description} author={author}>
+<Site lang="zh-CN" title={`${searchTitle}｜Wood Lab`} description={description} author={author}>
 	<header>
 		<a class="brand" href={home} aria-label="返回 Wood Lab 首页">
 			WoodLab

@@ -103,8 +103,9 @@ import { home } from '../site';
 			});
 			if (response.status === 409) throw new Error('原文已在别处修改，请复制你的改动后刷新');
 			if (response.status !== 204) throw new Error('保存失败，请检查本地编辑服务');
+			const title = fields.find(f => f.dataset.copy === 'title');
+			document.title = document.title.replace(original.get(title), () => title.textContent);
 			for (const field of fields) original.set(field, field.textContent);
-			document.title = fields.find(f => f.dataset.copy === 'title').textContent + ' · Wood Lab';
 			finish('已保存到本地');
 		} catch (error) {
 			for (const field of fields) field.contentEditable = 'plaintext-only';

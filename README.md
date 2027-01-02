@@ -10,6 +10,10 @@ first. Ties sort by Play, Write, Make and then by slug. The three type views
 the navigation once it has a published item. Each item has one
 address, `/<slug>/`, regardless of how a reader found it.
 
+Each build generates [sitemap.xml](https://changchen.github.io/wood-lab/sitemap.xml)
+from the published catalog. It lists the homepage, published items and nonempty
+type and tag views. Shared setups use the canonical URL of the experiment.
+
 ### Add an item
 
 Create `src/content/<slug>/` with a unique, stable name using lowercase letters,
