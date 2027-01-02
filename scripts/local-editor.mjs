@@ -1,7 +1,11 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-const file = new URL('../src/experiments/langtons-ant/copy.json', import.meta.url);
-const temp = new URL('./copy.json.tmp', file);
+const articleMetadata = new URL('../src/content/exploring-langtons-ant/metadata.json', import.meta.url);
+const copyFiles = [
+	articleMetadata,
+	new URL('../src/content/exploring-langtons-ant/content.json', import.meta.url),
+	new URL('../src/content/langtons-ant/copy.json', import.meta.url),
+];
 const themesFile = new URL('../src/themes.json', import.meta.url);
 const picker = new URL('./themes.html', import.meta.url);
 
@@ -52,18 +56,28 @@ export default {
 					renameSync(tmp, themesFile);
 					return res.writeHead(204).end();
 				}
-				const copy = JSON.parse(readFileSync(file, 'utf8'));
+				const sources = copyFiles.map(file => ({
+					file, copy: JSON.parse(readFileSync(file, 'utf8')), changed: false,
+				}));
 				if (!Array.isArray(changes) || !changes.length) return res.writeHead(400).end();
 				for (const { key, before, value } of changes) {
-					if (typeof key !== 'string' || !Object.hasOwn(copy, key) ||
+					const source = sources.find(({ file, copy }) =>
+						(file !== articleMetadata || key === 'title' || key === 'summary') && Object.hasOwn(copy, key)
+					);
+					if (typeof key !== 'string' || !source ||
 						typeof value !== 'string' || !value.trim() || value.length > 5000) {
 						return res.writeHead(400).end();
 					}
-					if (copy[key] !== before) return res.writeHead(409).end();
-					copy[key] = value;
+					if (source.copy[key] !== before) return res.writeHead(409).end();
+					source.copy[key] = value;
+					source.changed = true;
 				}
-				writeFileSync(temp, JSON.stringify(copy, null, '\t') + '\n');
-				renameSync(temp, file);
+				for (const { file, copy, changed } of sources) {
+					if (!changed) continue;
+					const temp = new URL(file.href + '.tmp');
+					writeFileSync(temp, JSON.stringify(copy, null, '\t') + '\n');
+					renameSync(temp, file);
+				}
 				res.writeHead(204).end();
 			} catch (error) {
 				res.writeHead(error instanceof SyntaxError ? 400 : 500).end();

@@ -1,0 +1,12 @@
+{
+	"type": "play",
+	"title": "兰顿蚂蚁",
+	"summary": "Langton’s Ant · Interactive Experiment",
+	"status": "published",
+	"published": "2026-12-27",
+	"tags": [
+		"artificial-life",
+		"emergence"
+	],
+	"version": "1.0.0"
+}

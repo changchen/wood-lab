@@ -1,0 +1,75 @@
+.lab-heading {
+	max-width: 840px;
+	margin-inline: auto;
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.lab-heading a {
+	font-size: 14px;
+}
+.rulecards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px 28px;
+	margin: 18px 0;
+}
+.rulecard {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.rulecard svg {
+	width: 62px;
+	flex: none;
+}
+.rulecard span {
+	display: block;
+	font-size: 15px;
+	color: var(--muted);
+}
+#experiment {
+	scroll-margin-top: 18px;
+}
+@media (max-width: 680px) {
+	.rulecards {
+		grid-template-columns: 1fr;
+		gap: 12px;
+	}
+}
+.challenges {
+	margin-block: 18px;
+	border-bottom: 1px solid var(--line);
+}
+.challenge {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 4px 20px;
+	padding-block: 16px;
+	border-top: 1px solid var(--line);
+}
+.challenge p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 15px;
+}
+.challenge a {
+	grid-area: 1 / 2 / 3 / 3;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 6px 14px;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+}
+.challenge a:hover {
+	background: var(--notice);
+	border-color: currentColor;
+}
+@media (max-width: 550px) {
+	.challenge a { grid-row: 1; }
+	.challenge p { grid-column: 1 / -1; }
+}

@@ -1,0 +1,11 @@
+{
+	"type": "write",
+	"title": "一只蚂蚁，两条规则，能走出怎样的世界？",
+	"summary": "在文中的互动实验里，跟着兰顿蚂蚁走四步，再走两万步。",
+	"status": "published",
+	"published": "2026-12-27",
+	"tags": [
+		"artificial-life",
+		"emergence"
+	]
+}

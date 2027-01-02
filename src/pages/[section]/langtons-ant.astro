@@ -1,0 +1,30 @@
+---
+import { home } from '../../site';
+
+export function getStaticPaths() {
+	return ['experiments', 'play', 'write'].map(section => ({ params: { section } }));
+}
+
+const { section } = Astro.params;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<title>兰顿蚂蚁 · Wood Lab</title>
+		<script is:inline define:vars={{ home, section }}>
+			// Old QR codes and shared configurations opened the embedded app.
+			const url = new URL(location.href);
+			const play = section === 'play' || (section === 'experiments' &&
+				(url.searchParams.has('c') || url.hash === '#experiment' || url.searchParams.get('view') === 'lab'));
+			url.pathname = home + (play ? 'langtons-ant/' : 'exploring-langtons-ant/');
+			location.replace(url.href);
+		</script>
+	</head>
+	<body>
+		<a href={home + 'exploring-langtons-ant/'}>阅读兰顿蚂蚁</a>
+		<a href={home + 'langtons-ant/'}>打开实验</a>
+	</body>
+</html>

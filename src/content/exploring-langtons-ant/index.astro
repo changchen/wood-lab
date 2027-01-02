@@ -1,0 +1,119 @@
+---
+import Article from '../../layouts/Article.astro';
+import LocalEditor from '../../components/LocalEditor.astro';
+import { home } from '../../site';
+import LangtonsAnt from '../langtons-ant/App.astro';
+import { examples } from '../langtons-ant/examples.js';
+import prompts from '../langtons-ant/copy.json';
+import copy from './content.json';
+import metadata from './metadata.json';
+import './article.css';
+
+const playUrl = home + 'langtons-ant/';
+---
+
+<Article
+	series="Write"
+	{...metadata}
+	title={`${metadata.title} · Wood Lab`}
+	description="从黑白方格到六色循环，给兰顿蚂蚁编写规则，观察简单的动作怎样画出复杂的图案。"
+>
+	<div slot="topic" class="eyebrow" data-copy="topic">{copy.topic}</div>
+	<span slot="title" data-copy="title">{metadata.title}</span>
+	<p slot="lead" class="lead" data-copy="summary">{metadata.summary}</p>
+	<section class="article">
+		<h2 data-copy="storyTitle">{copy.storyTitle}</h2>
+		<p data-copy="rulesIntro">{copy.rulesIntro}</p>
+		<p>
+			<span data-copy="story">{copy.story}</span>
+			<small><a href="https://gwern.net/doc/cs/cellular-automaton/1986-langton.pdf#page=15">兰顿原文（PDF）</a></small>
+		</p>
+		<p data-copy="rulePrompt">{copy.rulePrompt}</p>
+		<div class="rulecards">
+			<div class="rulecard">
+				<svg viewBox="0 0 90 80" aria-label="白格右转">
+					<rect x="7" y="5" width="76" height="70" rx="3" fill="#fff" stroke="#aeb9b0" />
+					<path d="M32 5V75M57 5V75M7 28H83M7 52H83" stroke="#d6ded7" />
+					<path
+						d="M45 64V40H73M66 34L73 40 66 46"
+						fill="none"
+						stroke="#c65c35"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+					<circle cx="45" cy="40" r="4" fill="#c65c35" />
+				</svg>
+				<div>
+					<strong data-copy="whiteTitle">{copy.whiteTitle}</strong>
+					<span data-copy="whiteRule">{copy.whiteRule}</span>
+				</div>
+			</div>
+			<div class="rulecard">
+				<svg viewBox="0 0 90 80" aria-label="黑格左转">
+					<rect x="7" y="5" width="76" height="70" rx="3" fill="#fff" stroke="#aeb9b0" />
+					<path d="M32 5V75M57 5V75M7 28H83M7 52H83" stroke="#d6ded7" />
+					<rect x="32" y="28" width="25" height="24" fill="#26322d" />
+					<path
+						d="M45 64V40H17M24 34L17 40 24 46"
+						fill="none"
+						stroke="#c65c35"
+						stroke-width="3"
+						stroke-linecap="round"
+					/>
+					<circle cx="45" cy="40" r="4" fill="#c65c35" />
+				</svg>
+				<div>
+					<strong data-copy="blackTitle">{copy.blackTitle}</strong>
+					<span data-copy="blackRule">{copy.blackRule}</span>
+				</div>
+			</div>
+		</div>
+	</section>
+	<section id="experiment" aria-label="交互实验">
+		<div class="lab-heading">
+			<h2 data-copy="labTitle">{copy.labTitle}</h2>
+			<a href={playUrl} target="_blank" rel="noopener">单独打开实验 ↗</a>
+		</div>
+		<LangtonsAnt>
+			<p data-copy="guess">{copy.guess}</p>
+		</LangtonsAnt>
+	</section>
+	<section class="article discovery">
+		<h2 id="discovery" data-copy="discoveryTitle">{copy.discoveryTitle}</h2>
+		<h3 data-copy="memoryTitle">{copy.memoryTitle}</h3>
+		<p data-copy="discovery">{copy.discovery}</p>
+		<p data-copy="fifthStep">{copy.fifthStep}</p>
+		<p data-copy="memory">{copy.memory}</p>
+		<p data-copy="feedback">{copy.feedback}</p>
+		<h3 data-copy="explanationTitle">{copy.explanationTitle}</h3>
+		<p data-copy="explanation">{copy.explanation}</p>
+		<p>
+			<span data-copy="period">{copy.period}</span>
+			<small><a href="https://mathworld.wolfram.com/LangtonsAnt.html">MathWorld</a></small>
+		</p>
+		<p data-copy="road">{copy.road}</p>
+		<p data-copy="emergence">{copy.emergence}</p>
+	</section>
+	<section class="article">
+		<h2 id="challenges" data-copy="tryTitle">{copy.tryTitle}</h2>
+		<p data-copy="tryIntro">{copy.tryIntro}</p>
+		<p data-copy="tryCompare">{copy.tryCompare}</p>
+		<div class="challenges">
+			{examples.map(({ key, code }) => (
+				<div class="challenge">
+					<h3 data-copy={`${key}Title`}>{copy[`${key}Title`]}</h3>
+					<p data-copy={`${key}Question`}>{prompts[`${key}Question`]}</p>
+					<a href={`${playUrl}?c=${code}`}
+						target="_blank" rel="noopener" aria-label={`加载「${copy[`${key}Title`]}」（新标签页）`}>
+						加载 <span aria-hidden="true">↗</span>
+					</a>
+				</div>
+			))}
+		</div>
+		<p data-copy="createQuestion">{copy.createQuestion}</p>
+		<p><a href="#experiment" data-copy="backToExperiment">{copy.backToExperiment}</a></p>
+	</section>
+	<Fragment slot="tools">
+		{import.meta.env.DEV && process.env.WOOD_LAB_EDIT === '1' && <LocalEditor />}
+	</Fragment>
+</Article>

@@ -1,0 +1,11 @@
+---
+import Catalog from '../../components/Catalog.astro';
+import { publishedItems } from '../../lib/content';
+
+export async function getStaticPaths() {
+	const tags = new Set((await publishedItems()).flatMap(item => item.data.tags));
+	return Array.from(tags, tag => ({ params: { tag } }));
+}
+---
+
+<Catalog tag={Astro.params.tag} />

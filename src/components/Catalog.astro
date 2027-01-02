@@ -1,0 +1,137 @@
+---
+import type { AstroInstance } from 'astro';
+import Site from '../layouts/Site.astro';
+import { tagName, types, typeNames, type ContentType } from '../lib/catalog';
+import { publishedItems } from '../lib/content';
+import { home } from '../site';
+
+interface Props {
+	section?: ContentType;
+	tag?: string;
+}
+
+const { section, tag } = Astro.props;
+const filter = section ? typeNames[section] : tag ? '#' + tagName(tag) : '';
+const published = await publishedItems();
+const visibleTypes = types.filter(type => published.some(({ data }) => data.type === type));
+const items = published.filter(({ data }) =>
+	(!section || data.type === section) && (!tag || data.tags.includes(tag))
+);
+const covers = import.meta.glob<AstroInstance>('../content/*/Cover.astro', { eager: true });
+const actions = { play: '打开实验', write: '阅读文章', make: '查看作品' };
+---
+
+<Site lang="zh-CN" title={filter ? filter + ' · Wood Lab' : 'Wood Lab'} description="Wood Lab 的互动实验、文章与作品。">
+	<main>
+		<h1 lang="en"><a class="brand" href={home}>Wood Lab</a></h1>
+		<nav aria-label="内容类型" lang="en">
+			<a href={home} aria-current={!filter ? 'page' : undefined}>All</a>
+			{visibleTypes.map(type => (
+				<a href={home + type + '/'} aria-current={section === type ? 'page' : undefined}>{typeNames[type]}</a>
+			))}
+		</nav>
+		{tag && <p class="filter"><a href={home} aria-label="清除标签筛选">#{tagName(tag)}　×</a></p>}
+		{!items.length && <p class="empty">暂无{section === 'make' ? '作品' : '内容'}。</p>}
+		{items.map(({ id, data }) => {
+			const Cover = covers[`../content/${id}/Cover.astro`]?.default;
+			return (
+				<article class:list={{ illustrated: !!Cover }}>
+					<div class="copy">
+						<div class="meta" lang="en">
+							<strong>{typeNames[data.type]}</strong>
+							<time datetime={data.published}>{data.published.replaceAll('-', '.')}</time>
+							{data.version && <span>v{data.version}</span>}
+						</div>
+						<h2><a href={home + id + '/'}>{data.title}</a></h2>
+						{data.summary && <p>{data.summary}</p>}
+						<div class="links">
+							<span class="open">{actions[data.type]} →</span>
+							{data.tags.map(key => (
+								<a href={home + 'tags/' + key + '/'} aria-current={tag === key ? 'page' : undefined}>#{tagName(key)}</a>
+							))}
+						</div>
+					</div>
+					{Cover && <div class="cover"><Cover /></div>}
+				</article>
+			);
+		})}
+	</main>
+</Site>
+
+<style>
+	main {
+		width: min(100% - 48px, 1040px);
+		margin: auto;
+		padding: clamp(40px, 6vw, 80px) 0;
+	}
+	h1, h2, p { margin: 0; }
+	h1 {
+		font-size: clamp(3.5rem, 8vw, 6rem);
+		line-height: 1;
+		letter-spacing: -.035em;
+	}
+	a { color: inherit; text-decoration: none; }
+	nav, .links, .meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		color: var(--muted);
+		gap: 8px 16px;
+	}
+	nav {
+		column-gap: clamp(18px, 4vw, 40px);
+		margin: clamp(28px, 4vw, 48px) 0 18px;
+		font-size: clamp(.95rem, 2vw, 1.1rem);
+	}
+	nav a:hover, .links a:hover, .filter a:hover { text-decoration: underline; }
+	a[aria-current] { color: var(--ink); font-weight: 700; }
+	.filter { color: var(--accent); margin-bottom: 18px; }
+	.empty { padding: 32px 0; color: var(--muted); border-top: 1px solid var(--line); }
+	article {
+		position: relative;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: 16px;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	article + article { margin-top: 20px; }
+	.illustrated {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: center;
+	}
+	article:has(h2 a:hover) { border-color: var(--accent); }
+	h2 a::after { content: ''; position: absolute; inset: 0; }
+	.copy { padding: clamp(24px, 4vw, 48px); }
+	.meta { font-size: .85rem; }
+	.meta strong { text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+	h2 {
+		font-size: clamp(2rem, 4vw, 3rem);
+		text-wrap: balance;
+		letter-spacing: -.025em;
+		margin: 14px 0 6px;
+	}
+	.copy p { color: var(--muted); font-size: 1.125rem; line-height: 1.65; text-wrap: balance; }
+	.links { margin-top: clamp(22px, 3vw, 38px); font-size: .9rem; }
+	.links a { position: relative; }
+	.open { color: var(--accent); font-size: 1rem; font-weight: 650; margin-right: 8px; }
+	.cover {
+		pointer-events: none;
+		mask-image: linear-gradient(to right, transparent, black 24%);
+	}
+	.cover :global(svg), .cover :global(img) { display: block; width: 100%; }
+	@media (max-width: 680px) {
+		main { width: calc(100% - 32px); }
+		h2 { font-size: clamp(1.5rem, 7.5vw, 2rem); }
+		.illustrated { grid-template-columns: 1fr; }
+		.cover {
+			grid-row: 1;
+			mask-image: linear-gradient(to bottom, black 80%, transparent);
+		}
+		.cover :global(svg), .cover :global(img) { max-height: 220px; object-fit: contain; }
+		.illustrated .copy { padding-top: 12px; }
+		.links { column-gap: 12px; }
+		.open { margin-right: 0; }
+	}
+</style>

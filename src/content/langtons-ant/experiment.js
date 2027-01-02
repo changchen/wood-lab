@@ -4,6 +4,8 @@ import { mapEditor, tileFill } from './map.js';
 import { dragHandle } from './drag.js';
 import { actionLimit, blankMap, colors, speeds } from './config.js';
 import { drawMap, patternPNG } from './drawing.js';
+import { examples } from './examples.js';
+import copy from './copy.json';
 import { setupSharing } from './sharing.js';
 import { Simulation, isMove, distance } from './simulation.js';
 import { Playback } from './playback.js';
@@ -734,7 +736,10 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('resize', render);
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw()).observe($('viewport'));
 function initialize() {
+	const code = new URLSearchParams(location.search).get('c');
 	const initial = setupSharing({
+		code: code ?? labWindow.dataset.setup,
+		playUrl: new URL(labWindow.dataset.playUrl, location.origin),
 		snapshot: () => ({
 			map, rows: rules.rows, speed: $('speed').value, limit: maxSteps,
 		}),
@@ -754,19 +759,16 @@ function initialize() {
 			reset(true);
 		},
 	});
-	if (initial) {
-		setLimit(initial.limit);
-		const code = new URLSearchParams(location.search).get('c');
-		const example = [...document.querySelectorAll('.challenge a')].find(link =>
-			new URL(link.href).searchParams.get('c') === code);
-		document.querySelector('[data-copy="guess"]').hidden = true;
+	if (initial) setLimit(initial.limit);
+	if (initial && code) {
+		$('ant-instructions').hidden = true;
+		const prompt = $('shared-intro');
+		const example = examples.find(item => item.code === code);
 		if (example) {
-			const prompt = $('challenge-prompt');
-			prompt.textContent = example.closest('.challenge').querySelector('p').textContent;
-			prompt.hidden = false;
-		} else {
-			document.querySelector('[data-copy="sharedIntro"]').hidden = false;
+			prompt.removeAttribute('data-copy');
+			prompt.textContent = copy[example.key + 'Question'];
 		}
+		prompt.hidden = false;
 	}
 }
 initialize();

@@ -1,0 +1,41 @@
+---
+import Site from '../../layouts/Site.astro';
+import App from './App.astro';
+import metadata from './metadata.json';
+import { home } from '../../site';
+---
+
+<Site lang="zh-CN" title={`${metadata.title} · Play · Wood Lab`} description="运行兰顿蚂蚁，改变地图与规则，观察、保存和分享实验结果。">
+	<main id="experiment">
+		<header>
+			<a href={home} class="brand" lang="en">WoodLab</a>
+			<h1>{metadata.title}</h1>
+			<a href={home + 'exploring-langtons-ant/'} target="_blank" rel="noopener">阅读文章 ↗</a>
+		</header>
+		<App />
+	</main>
+</Site>
+
+<style>
+	main {
+		padding: 0 clamp(12px, 2vw, 28px) 18px;
+	}
+	header {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 6px 16px;
+		padding: 14px 2px;
+		font-size: 14px;
+	}
+	h1 {
+		font-size: 16px;
+		font-weight: 550;
+		margin: 0 auto 0 0;
+	}
+	@media (min-width: 801px) {
+		main :global(#lab-window:not(.expanded) .loop) {
+			min-height: clamp(280px, 100dvh - 300px, 900px);
+		}
+	}
+</style>

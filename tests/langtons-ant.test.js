@@ -1,13 +1,13 @@
-import { Simulation } from '../src/experiments/langtons-ant/simulation.js';
+import { Simulation } from '../src/content/langtons-ant/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkerDirection, classic, sixColors } from '../src/experiments/langtons-ant/programs.js';
-import { drawMap } from '../src/experiments/langtons-ant/drawing.js';
+import { checkerDirection, classic, sixColors } from '../src/content/langtons-ant/programs.js';
+import { drawMap } from '../src/content/langtons-ant/drawing.js';
 import {
 	blankMap, colors, readShare, shareCode, shareURL,
-} from '../src/experiments/langtons-ant/config.js';
-import { makeTile, initialColor } from '../src/experiments/langtons-ant/map.js';
-import { RuleBook } from '../src/experiments/langtons-ant/rules.js';
+} from '../src/content/langtons-ant/config.js';
+import { makeTile, initialColor } from '../src/content/langtons-ant/map.js';
+import { RuleBook } from '../src/content/langtons-ant/rules.js';
 
 const rows = [
 	{ color: 'white', actions: ['R', 'red', 'M10', 'L', 'B3', 'green'] },
@@ -15,7 +15,7 @@ const rows = [
 	{ color: 'white', actions: [] },
 ];
 const setup = { map: blankMap(), rows, speed: 'max', limit: Number.MAX_SAFE_INTEGER };
-const url = new URL('https://example.org/wood-lab/experiments/langtons-ant/?other=test#discovery');
+const url = new URL('https://example.org/wood-lab/langtons-ant/?other=test#discovery');
 
 test('v1 classic link is stable and independent of the host', () => {
 	const classic = [
@@ -161,4 +161,23 @@ test('overview clips the ordinary grid, uses a single upload and clears old pixe
 	assert.equal(allocations, 1);
 	assert.equal(uploads, 2);
 	assert.equal(world.changed, 100000);
+});
+
+test('the six published challenges keep their original v1 configurations', async () => {
+	const { examples } = await import('../src/content/langtons-ant/examples.js');
+	const published = {
+		map: '1.2011.0049-1139.auto.100',
+		rule: '1.0.0049-1039.auto.100',
+		color: '1.0.0059-2069-3179-4089-5149-1139.auto.20000',
+		draw: '1.61000010000100001.0049-1139.auto.20000',
+		jump: '1.2011.004a-113a.auto.100',
+		alternate: '1.0.0049-0149-1139.auto.100',
+	};
+	assert.deepEqual(examples.map(({ key }) => key), Object.keys(published));
+	for (const { key, code } of examples) {
+		assert.equal(code, published[key]);
+		const ant = new Simulation(readShare(code));
+		assert.equal(ant.advance(1), null);
+		assert.equal(ant.n, 1);
+	}
 });

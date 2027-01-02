@@ -1,0 +1,32 @@
+---
+// Classic Langton's Ant after 340 steps, with the ant at (1, 0) facing north.
+const pattern = [
+	'000000011000',
+	'010100001100',
+	'001000011010',
+	'000011100010',
+	'011101100100',
+	'011010001000',
+	'001000001000',
+	'001001001100',
+	'010011100000',
+	'100011111101',
+	'101100000111',
+	'011000010010',
+	'001100001100',
+];
+const cells = pattern.flatMap((row, y) =>
+	[...row].map((bit, x) => bit === '1' ? `M${x} ${y}h1v1h-1Z` : '')
+).join('');
+---
+
+<svg viewBox="-6 -2 24 17" aria-hidden="true">
+	<defs>
+		<pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
+			<path d="M1 0H0V1" fill="none" stroke="var(--line)" stroke-width=".08" />
+		</pattern>
+	</defs>
+	<rect x="-6" y="-2" width="24" height="17" fill="url(#grid)" />
+	<path d={cells} fill="currentColor" />
+	<path d="M1.5 0 2 1 1.5 .78 1 1Z" fill="#d76030" />
+</svg>

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankMap, colors, readShare, shareCode } from '../src/experiments/langtons-ant/config.js';
-import { classic, sixColors } from '../src/experiments/langtons-ant/programs.js';
-import { Simulation } from '../src/experiments/langtons-ant/simulation.js';
-import { Grid } from '../src/experiments/langtons-ant/grid.js';
+import { blankMap, colors, readShare, shareCode } from '../src/content/langtons-ant/config.js';
+import { classic, sixColors } from '../src/content/langtons-ant/programs.js';
+import { Simulation } from '../src/content/langtons-ant/simulation.js';
+import { Grid } from '../src/content/langtons-ant/grid.js';
 
 const paper = blankMap();
 const board = { ...paper, pattern: 'check' };

@@ -2,11 +2,10 @@ import { readShare, shareURL } from './config.js';
 
 const $ = id => document.getElementById(id);
 
-export function setupSharing({ snapshot, steps, exportPNG, updateSaveMap }) {
+export function setupSharing({ code, playUrl, snapshot, steps, exportPNG, updateSaveMap }) {
 	const fallback = $('link-fallback');
 	fallback.onblur = () => { fallback.hidden = true; };
 	const feedback = $('share-status');
-	const code = new URLSearchParams(location.search).get('c');
 	let initial;
 	let timeout;
 
@@ -29,7 +28,7 @@ export function setupSharing({ snapshot, steps, exportPNG, updateSaveMap }) {
 		};
 	}
 
-	if (code !== null) {
+	if (code !== undefined) {
 		try {
 			initial = readShare(code);
 		} catch {
@@ -41,7 +40,7 @@ export function setupSharing({ snapshot, steps, exportPNG, updateSaveMap }) {
 	const copied = successIndicator(copy);
 	copy.onclick = async () => {
 		const n = steps();
-		const url = shareURL(location, snapshot(), n);
+		const url = shareURL(playUrl, snapshot(), n);
 		if (!url) {
 			report('Too many rules for a link. Try Save Map.');
 			return;

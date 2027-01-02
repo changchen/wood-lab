@@ -94,8 +94,8 @@
 	<footer>
 		<nav aria-label="预览页面">
 			<button data-path="" aria-pressed="true">首页</button>
-			<button data-path="experiments/langtons-ant/" aria-pressed="false">文章</button>
-			<button data-path="experiments/langtons-ant/#experiment" aria-pressed="false">实验</button>
+			<button data-path="exploring-langtons-ant/" aria-pressed="false">文章</button>
+			<button data-path="langtons-ant/" aria-pressed="false">实验</button>
 		</nav>
 		<div class="colors"></div>
 		<div class="actions"><span id="status" role="status"></span><button id="save">保存配色</button></div>
@@ -243,8 +243,8 @@
 	edit(target);
 
 	function highlightPage() {
-		const { pathname, hash } = frame.contentWindow.location;
-		const tab = pathname === base.pathname ? '' : hash === '#experiment' ? 'experiments/langtons-ant/#experiment' : 'experiments/langtons-ant/';
+		const { pathname } = frame.contentWindow.location;
+		const tab = pathname.slice(base.pathname.length);
 		for (const item of document.querySelectorAll('nav button')) {
 			item.setAttribute('aria-pressed', String(item.dataset.path === tab));
 		}
@@ -269,7 +269,7 @@
 		}
 		preview();
 	};
-	const experimentPath = 'experiments/langtons-ant/#experiment';
+	const experimentPath = 'langtons-ant/';
 	function showPage(path) {
 		const targetUrl = new URL(path, base);
 		const win = frame.contentWindow;

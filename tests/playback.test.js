@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { targetRate, Playback } from '../src/experiments/langtons-ant/playback.js';
-import { Simulation } from '../src/experiments/langtons-ant/simulation.js';
-import { classic } from '../src/experiments/langtons-ant/programs.js';
-import { blankMap } from '../src/experiments/langtons-ant/config.js';
+import { targetRate, Playback } from '../src/content/langtons-ant/playback.js';
+import { Simulation } from '../src/content/langtons-ant/simulation.js';
+import { classic } from '../src/content/langtons-ant/programs.js';
+import { blankMap } from '../src/content/langtons-ant/config.js';
 
 function controls() {
 	let time = 0, next = null, reveals = 0;

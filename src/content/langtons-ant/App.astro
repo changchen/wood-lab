@@ -1,0 +1,181 @@
+---
+import { appTheme, home } from '../../site';
+import metadata from './metadata.json';
+import copy from './copy.json';
+import './experiment.css';
+
+interface Props {
+	setup?: string;
+}
+
+const { setup } = Astro.props;
+const playUrl = home + 'langtons-ant/';
+---
+
+<div class="ant-intro">
+	<div id="ant-instructions"><slot /></div>
+	<p id="shared-intro" data-copy="sharedIntro" hidden>{copy.sharedIntro}</p>
+</div>
+<div id="lab-window" data-play-url={playUrl} data-setup={setup} data-theme={appTheme} lang="en">
+	<button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">
+		<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path class="expand" d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8" />
+			<path class="shrink" d="M21 3l-7 7m0-7v7h7M3 21l7-7m0 7v-7H3" />
+		</svg>
+	</button>
+	<div class="workspace">
+		<div class="stage">
+			<h3>Map</h3>
+			<div class="map-settings">
+				<label>Pattern
+					<button id="pattern" class="choice"></button>
+				</label>
+				<label id="baseLabel">Base <button id="baseColor" class="choice"></button></label>
+				<label id="accentLabel" hidden>Accent <button id="accentColor" class="choice"></button></label>
+				<label id="widthLabel" hidden>Width
+					<button id="band" class="choice"></button>
+				</label>
+				<div id="customMap" hidden>
+					<div id="tile" role="group" aria-label="Draw a repeating tile"></div>
+					<div>
+						<div id="palette" role="group" aria-label="Brush color"></div>
+						<p>Pick a color and tap cells to paint. The tile repeats in every direction. The ant starts in the top left cell.</p>
+						<button id="erase">Clear tile</button>
+					</div>
+				</div>
+			</div>
+			<div class="metrics">
+				<div class="metric">
+					<span>Steps</span>
+					<b id="count">0</b>
+				</div>
+				<div class="metric">
+					<span title="Cells that differ from the starting map">Changed cells</span>
+					<b id="changedCount">0</b>
+				</div>
+				<div class="metric rate" title="Steps per second">
+					<b id="rate">—</b><span>/s</span>
+				</div>
+				<span id="viewInfo" title="Visible cells (width × height)"></span>
+				<div class="zoom" role="group" aria-label="Map zoom">
+					<button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+					<button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+					<button id="auto-zoom" aria-label="Auto-fit trail" aria-pressed="true" title="Fit the whole trail automatically">
+						<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+						</svg>
+					</button>
+				</div>
+			</div>
+			<div class="viewport" id="viewport">
+				<canvas id="world" tabindex="0" aria-label="Grid showing the ant and its trail" aria-describedby="map-key map-help"></canvas>
+			</div>
+			<div class="status" id="status" role="status"></div>
+		</div>
+		<div class="editor">
+			<h3>Ant Program</h3>
+			<div class="buttons" role="group" aria-label="Run controls">
+				<button id="preset" class="choice"></button>
+				<button class="primary" id="play">Run</button>
+				<div class="step-button">
+					<button id="step">Step</button>
+					<button id="stride" value="1" aria-label="Switch to 1000 steps" title="Switch to 1000 steps">
+						<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M3 6h14l-4-4M17 14H3l4 4" />
+						</svg>
+					</button>
+				</div>
+				<button id="reset">Reset</button>
+			</div>
+			<div class="speedrow">
+				<label for="speed">Speed</label>
+				<button id="speed" class="choice"></button>
+				<label for="limit">Limit</label>
+				<div class="step-limit">
+					<input id="limit" role="spinbutton" aria-label="Step limit" aria-valuemin="1" aria-valuemax={Number.MAX_SAFE_INTEGER} aria-valuenow="20000" value="20K" inputmode="text" autocomplete="off" title="20,000 steps (e.g. 20K, 10M, 10B)" />
+					<button id="limit-up" aria-label="Raise step limit" title="Raise step limit"></button>
+					<button id="limit-down" aria-label="Lower step limit" title="Lower step limit"></button>
+				</div>
+			</div>
+			<p id="missing" role="status" hidden></p>
+			<div class="loop" id="program">
+				<div class="loophead">
+					<div>↻ Repeat <button id="more">＋ Add rule</button></div>
+					<div id="pager" hidden>
+						<button id="prev-page" aria-label="Previous rules">‹</button>
+						<label>Page <input id="page" type="number" min="1" value="1" /></label>
+						<span id="pages"></span>
+						<button id="next-page" aria-label="Next rules">›</button>
+					</div>
+				</div>
+				<div class="decision" role="group" aria-label="Rules by cell color">
+					<div id="conditions"></div>
+				</div>
+			</div>
+			<div class="share-bar">
+				<span id="share-status" role="status"></span>
+				<div class="share-actions">
+					<button id="copy-link" title="Copy the setup and target step count">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8" /></svg>
+						Copy Setup as Link
+					</button>
+					<button id="save-png" disabled title="Download the full map as a PNG without grid or markers">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+						Save Map
+					</button>
+				</div>
+				<input id="link-fallback" aria-label="Copy this experiment link" readonly hidden />
+			</div>
+		</div>
+		<div class="help">
+			<div class="help-head">
+				<h3 data-copy="helpTitle">{copy.helpTitle}</h3>
+				<div id="map-key">
+					<span class="map-symbol">
+						<svg class="map-key" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0 15 15 8 12 1 15Z" fill="#c65c35" /></svg>
+						<span data-copy="antKey">{copy.antKey}</span>
+					</span>
+					<span class="map-symbol">
+						<svg class="map-key" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" stroke="#4384b0" stroke-width="1.4" fill="none" /></svg>
+						<span data-copy="originKey">{copy.originKey}</span>
+					</span>
+					<span class="map-symbol">
+						<svg class="map-key" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+						</svg>
+						<span data-copy="fitKey">{copy.fitKey}</span>
+					</span>
+					<span class="app-version">v{metadata.version}</span>
+				</div>
+			</div>
+			<dl>
+				<dt data-copy="mapTipTitle">{copy.mapTipTitle}</dt>
+				<dd id="map-help" data-copy="hint">{copy.hint}</dd>
+				<dt data-copy="editTipTitle">{copy.editTipTitle}</dt>
+				<dd data-copy="helpExtra">{copy.helpExtra}</dd>
+				<dt data-copy="customTipTitle">{copy.customTipTitle}</dt>
+				<dd data-copy="customTip">{copy.customTip}</dd>
+				<dt data-copy="ruleTipTitle">{copy.ruleTipTitle}</dt>
+				<dd data-copy="help">{copy.help}</dd>
+				<dt data-copy="limitTipTitle">{copy.limitTipTitle}</dt>
+				<dd data-copy="limitTip">{copy.limitTip}</dd>
+			</dl>
+		</div>
+	</div>
+	<div lang="en" id="choice-menu" popover="auto" role="menu"></div>
+	<div lang="en" id="action-picker" popover="auto" role="dialog" aria-label="Edit action">
+		<div class="action-grid">
+			<div id="action-options"></div>
+			<div id="distance-row" role="group" aria-label="Distance" hidden>
+				<span>Distance</span>
+				<button id="distance-minus" aria-label="Decrease distance">−</button>
+				<output id="distance" aria-label="Distance in cells"></output>
+				<button id="distance-plus" aria-label="Increase distance">+</button>
+			</div>
+		</div>
+		<button id="delete-action" type="button">Delete</button>
+	</div>
+</div>
+<script>
+	import './experiment.js';
+</script>

@@ -1,39 +1,21 @@
-#experiment > h2,
-#experiment > p {
+.ant-intro {
 	max-width: 840px;
 	margin-inline: auto;
+	line-height: 1.75;
 }
-#experiment > p {
-	margin-block: 10px 16px;
+.ant-intro p {
+	margin: 10px 0 16px;
 }
-.rulecards {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 18px 28px;
-	margin: 18px 0;
-}
-.rulecard {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-.rulecard svg {
-	width: 62px;
-	flex: none;
-}
-.rulecard span {
-	display: block;
-	font-size: 15px;
-	color: var(--muted);
-}
-#experiment {
-	scroll-margin-top: 18px;
+.app-version {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
 }
 #lab-window[data-theme] {
 	--workspace-bg: var(--page);
 	color: var(--ink);
 }
 #lab-window {
+	line-height: 1.75;
 	--control-gap: 8px;
 	--panel-gap: 12px;
 	--control-size: 36px;
@@ -218,7 +200,7 @@
 	min-height: 320px;
 	width: 100%;
 }
-canvas {
+:where(#lab-window) canvas {
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -274,11 +256,11 @@ canvas {
 .status:empty {
 	display: none;
 }
-button,
-input {
+:where(#lab-window) button,
+:where(#lab-window) input {
 	font: inherit;
 }
-button {
+:where(#lab-window) button {
 	min-height: 42px;
 	border: 1px solid var(--line);
 	background: var(--control);
@@ -290,16 +272,16 @@ button {
 	font-size: 14px;
 	font-weight: 400;
 }
-button.primary {
+:where(#lab-window) button.primary {
 	background: var(--run, var(--accent));
 	color: var(--run-text, var(--on-accent));
 	border-color: var(--run, var(--accent));
 }
-button:disabled {
+:where(#lab-window) button:disabled {
 	opacity: 0.42;
 	cursor: default;
 }
-button:hover:not(:disabled) {
+:where(#lab-window) button:hover:not(:disabled) {
 	filter: brightness(0.96);
 }
 .map-settings label:not([hidden]) {
@@ -315,6 +297,9 @@ button:hover:not(:disabled) {
 	color: var(--muted);
 }
 .workspace h3 {
+	margin: 0;
+	line-height: 1.45;
+	font-size: 16px;
 	padding-top: 12px;
 	color: var(--ink);
 }
@@ -493,8 +478,8 @@ button:hover:not(:disabled) {
 	position: relative;
 	min-width: 0;
 }
-button.choice:enabled:hover,
-button.choice[aria-expanded="true"] {
+:where(#lab-window) button.choice:enabled:hover,
+:where(#lab-window) button.choice[aria-expanded="true"] {
 	border-color: var(--accent);
 }
 .choice[aria-expanded="true"]::after {
@@ -1018,12 +1003,6 @@ button.choice[aria-expanded="true"] {
 		min-height: 60px;
 	}
 }
-@media (max-width: 680px) {
-	.rulecards {
-		grid-template-columns: 1fr;
-		gap: 12px;
-	}
-}
 @media (max-width: 425px), (min-width: 801px) and (max-width: 975px) {
 	.branchhead {
 		gap: 3px;
@@ -1189,39 +1168,4 @@ html:has(.fill-window) {
 	.expanded .viewport {
 		max-height: none;
 	}
-}
-
-.challenges {
-	margin-block: 18px;
-	border-bottom: 1px solid var(--line);
-}
-.challenge {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 4px 20px;
-	padding-block: 16px;
-	border-top: 1px solid var(--line);
-}
-.challenge p {
-	margin: 0;
-	color: var(--muted);
-	font-size: 15px;
-}
-.challenge a {
-	grid-area: 1 / 2 / 3 / 3;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	padding: 6px 14px;
-	font-size: 14px;
-	font-weight: 500;
-	text-decoration: none;
-}
-.challenge a:hover {
-	background: var(--notice);
-	border-color: currentColor;
-}
-@media (max-width: 550px) {
-	.challenge a { grid-row: 1; }
-	.challenge p { grid-column: 1 / -1; }
 }

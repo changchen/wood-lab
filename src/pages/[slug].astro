@@ -1,0 +1,16 @@
+---
+import type { AstroInstance } from 'astro';
+import { publishedItems } from '../lib/content';
+
+export async function getStaticPaths() {
+	return (await publishedItems()).map(({ id }) => ({ params: { slug: id } }));
+}
+
+const pages = import.meta.glob<AstroInstance>('../content/*/index.astro');
+const { slug } = Astro.params;
+const load = pages[`../content/${slug}/index.astro`];
+if (!load) throw new Error(`Missing src/content/${slug}/index.astro`);
+const { default: Page } = await load();
+---
+
+<Page />
